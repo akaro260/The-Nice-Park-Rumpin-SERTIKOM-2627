@@ -29,7 +29,7 @@ Route::middleware('auth')->get('/dashboard', function (Request $request) {
 
     $registrations = $request->user()
         ->registrations()
-        ->with(['ticket', 'payments' => fn ($query) => $query->latest()])
+        ->with(['ticket', 'payments' => fn($query) => $query->latest()])
         ->latest()
         ->paginate(10);
 
@@ -82,4 +82,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

@@ -27,18 +27,18 @@ Selain layanan pemesanan, tersedia dashboard admin untuk mengelola produk, kuota
 
 ### Customer Platform
 
-| Feature | Description |
-|---|---|
-| Authentication | Registrasi, login, verifikasi email, reset kata sandi, dan pengelolaan profil. |
-| Ticket Catalog | Menampilkan tiket umum dan paket sekolah aktif dari database. |
-| Product Detail | Menampilkan deskripsi, harga, promo, dan ketersediaan berdasarkan tanggal kunjungan. |
-| General Booking | Pemesanan tiket umum berdasarkan tanggal kunjungan dan jumlah tiket. |
+| Feature            | Description                                                                             |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| Authentication     | Registrasi, login, verifikasi email, reset kata sandi, dan pengelolaan profil.          |
+| Ticket Catalog     | Menampilkan tiket umum dan paket sekolah aktif dari database.                           |
+| Product Detail     | Menampilkan deskripsi, harga, promo, dan ketersediaan berdasarkan tanggal kunjungan.    |
+| General Booking    | Pemesanan tiket umum berdasarkan tanggal kunjungan dan jumlah tiket.                    |
 | School Application | Pengajuan kunjungan sekolah dengan informasi sekolah, PIC, tanggal, dan jumlah peserta. |
-| Redeem Code | Penggunaan kode redeem jika tersedia. |
-| Order History | Melihat riwayat pesanan, rincian transaksi, dan status pembayaran. |
-| Application Status | Memantau status pengajuan sekolah dan alasan penolakan. |
-| E-Ticket | Menampilkan kode e-ticket setelah pembayaran berhasil diverifikasi. |
-| Payment Status | Melanjutkan pembayaran tertunda atau meminta pemeriksaan status terbaru ke Midtrans. |
+| Redeem Code        | Penggunaan kode redeem jika tersedia.                                                   |
+| Order History      | Melihat riwayat pesanan, rincian transaksi, dan status pembayaran.                      |
+| Application Status | Memantau status pengajuan sekolah dan alasan penolakan.                                 |
+| E-Ticket           | Menampilkan kode e-ticket setelah pembayaran berhasil diverifikasi.                     |
+| Payment Status     | Melanjutkan pembayaran tertunda atau meminta pemeriksaan status terbaru ke Midtrans.    |
 
 ### Admin Dashboard
 
@@ -121,6 +121,157 @@ flowchart TD
     I --> J["E-Ticket Available"]
 ```
 
+## System Workflow
+
+Bagian ini menjelaskan alur penggunaan aplikasi The Nice Park Rumpin, mulai dari autentikasi pengguna, aktivitas pelanggan, hingga pengelolaan aplikasi oleh admin.
+
+### 1. Authentication & Role Access
+
+Pengguna memulai dari landing page, kemudian dapat masuk melalui halaman login atau membuat akun baru. Setelah autentikasi berhasil, middleware memeriksa role pengguna untuk menentukan dashboard yang dapat diakses.
+
+```mermaid
+flowchart TD
+    A([Landing Page]) --> B{Pilih Aksi}
+    B -->|Login| C[Halaman Login]
+    B -->|Daftar| D[Halaman Registrasi]
+
+    D --> E[Isi Data Registrasi]
+    E --> F[Proses Pembuatan Akun]
+    F --> C
+
+    C --> G[Masukkan Email dan Password]
+    G --> H{Login Berhasil?}
+
+    H -->|Tidak| C
+    H -->|Ya| I[Role Middleware]
+
+    I --> J{Identifikasi Role}
+    J -->|Customer| K[Dashboard Customer]
+    J -->|Admin| L[Dashboard Admin]
+```
+
+### 2. Customer Workflow
+
+Dashboard pelanggan menyediakan akses untuk membeli tiket, melakukan pembayaran, melihat hasil pembelian, dan mendapatkan kode e-ticket.
+
+```mermaid
+flowchart TD
+    A([Dashboard Customer]) --> B[Pilih Menu]
+
+    B --> C[Halaman Pembelian Tiket]
+    B --> D[Riwayat Pembelian Tiket]
+
+    C --> E[Klik Tombol Beli]
+    E --> F[Proses Pembayaran Midtrans]
+    F --> G{Pembayaran Berhasil?}
+
+    G -->|Belum Bayar| H[Tunda Pembayaran]
+    G -->|Dibatalkan| I[Cancel Pembayaran]
+    G -->|Berhasil| J[Pesanan Dikonfirmasi]
+
+    H --> C
+    I --> C
+
+    J --> D
+    D --> K[Klik Tombol Cetak]
+    K --> L[Menampilkan QR Code / Kode E-Ticket]
+```
+
+### 3. Admin Workflow
+
+Dashboard admin menyediakan beberapa modul untuk mengelola tiket, melihat riwayat pembelian, mengelola keuangan, dan mengelola inventaris barang lokasi.
+
+#### Ticket Management
+
+Admin dapat membuat tiket melalui formulir produk. Sistem melakukan validasi sebelum menyimpan data.
+
+```mermaid
+flowchart TD
+    A([Dashboard Admin]) --> B[Halaman Manajemen Tiket]
+    B --> C[Klik Tombol Buat Tiket]
+    C --> D[Formulir Tiket]
+    D --> E[Isi Data Tiket]
+    E --> F{Validasi Data}
+
+    F -->|Tidak Valid / Kosong| G[Tampilkan Pesan Error]
+    G --> D
+
+    F -->|Valid| H[Simpan Data Tiket]
+    H --> I([Berhasil])
+```
+
+#### Purchase History
+
+Admin dapat membuka halaman riwayat pembelian untuk melihat transaksi dan pembayaran pelanggan.
+
+```mermaid
+flowchart TD
+    A([Dashboard Admin]) --> B[Halaman Riwayat Pembelian]
+    B --> C[Menampilkan Riwayat Pembayaran]
+    C --> D[Melihat Informasi Transaksi]
+```
+
+#### Financial Management
+
+Admin dapat memilih rentang tanggal melalui filter untuk melihat ringkasan keuangan dan mengunduh laporan Excel.
+
+```mermaid
+flowchart TD
+    A([Dashboard Admin]) --> B[Halaman Keuangan]
+    B --> C[Atur Filter Periode]
+    C --> D[Proses Data Keuangan]
+    D --> E[Ringkasan Keuangan]
+
+    E --> F[Total Pemasukan]
+    E --> G[Total Pengeluaran]
+    E --> H[Selisih Pemasukan dan Pengeluaran]
+
+    E --> I[Klik Export Excel]
+    I --> J[Generate File Excel]
+    J --> K([File Excel Diunduh])
+```
+
+#### Inventory Management
+
+Admin dapat melihat data inventaris yang tersedia atau menambahkan data barang melalui formulir inventaris.
+
+```mermaid
+flowchart TD
+    A([Dashboard Admin]) --> B[Halaman Inventaris]
+    B --> C{Data Inventaris Tersedia?}
+
+    C -->|Ya| D[Tampilkan Data Inventaris]
+    C -->|Tidak| E[Tampilkan Informasi Data Kosong]
+
+    D --> F[Kelola Data Barang]
+    E --> G[Klik Tombol Isi Data Barang]
+    F --> G
+
+    G --> H[Formulir Barang]
+    H --> I[Isi Data Barang]
+    I --> J{Validasi Data}
+
+    J -->|Tidak Valid / Kosong| K[Tampilkan Pesan Error]
+    K --> H
+
+    J -->|Valid| L[Simpan Data Barang]
+    L --> M([Berhasil])
+```
+
+### 4. Application Access Summary
+
+| Role | Modul | Aktivitas |
+|---|---|---|
+| Customer | Dashboard | Melihat menu dan informasi akun |
+| Customer | Pembelian Tiket | Memilih dan membeli tiket |
+| Customer | Pembayaran | Melakukan pembayaran melalui Midtrans |
+| Customer | Riwayat Pembelian | Melihat transaksi dan mencetak e-ticket |
+| Admin | Manajemen Tiket | Membuat dan mengelola tiket |
+| Admin | Riwayat Pembelian | Melihat transaksi pelanggan |
+| Admin | Keuangan | Melihat ringkasan dan ekspor laporan Excel |
+| Admin | Inventaris | Mengelola data barang lokasi |
+
+**Catatan:** Diagram ini mengikuti alur yang terlihat pada flowchart yang kamu kirim. Proses pengajuan paket sekolah belum digambarkan secara terpisah pada flowchart tersebut. Detail alurnya perlu ditambahkan sebagai diagram tersendiri agar tidak tercampur dengan pemesanan tiket umum.
 ## Pricing and Payment Rules
 
 - Backend menjadi sumber utama perhitungan harga dan total transaksi.
@@ -138,39 +289,39 @@ flowchart TD
 
 Antarmuka aplikasi dirancang menggunakan pendekatan **Tropical Adventure** dengan fokus pada konsistensi tampilan dan kemudahan penggunaan.
 
-| Aspect | Description |
-|---|---|
-| Design Approach | Clean, modern, and responsive interface |
-| Color Palette | Tropical Adventure |
-| Desktop | Layout untuk layar desktop |
-| Mobile | Layout responsif untuk perangkat mobile |
+| Aspect          | Description                                          |
+| --------------- | ---------------------------------------------------- |
+| Design Approach | Clean, modern, and responsive interface              |
+| Color Palette   | Tropical Adventure                                   |
+| Desktop         | Layout untuk layar desktop                           |
+| Mobile          | Layout responsif untuk perangkat mobile              |
 | Product Catalog | Data produk ditampilkan secara dinamis dari database |
 
 Area hero dan foto produk saat ini masih menggunakan placeholder. Fitur upload gambar melalui Laravel Storage belum tersedia.
 
 ## Technology Stack
 
-| Category | Technology |
-|---|---|
-| Backend Language | PHP 8.3+ |
-| Framework | Laravel |
-| Database | MySQL / SQLite |
-| Dependency Manager | Composer |
-| Frontend Tooling | Node.js & npm |
-| Payment Gateway | Midtrans Snap |
-| Financial Export | Excel `.xlsx` |
+| Category           | Technology     |
+| ------------------ | -------------- |
+| Backend Language   | PHP 8.3+       |
+| Framework          | Laravel        |
+| Database           | MySQL / SQLite |
+| Dependency Manager | Composer       |
+| Frontend Tooling   | Node.js & npm  |
+| Payment Gateway    | Midtrans Snap  |
+| Financial Export   | Excel `.xlsx`  |
 
 ## Requirements
 
 Pastikan perangkat sudah memiliki kebutuhan berikut sebelum menjalankan aplikasi.
 
-| Requirement | Minimum |
-|---|---|
-| PHP | 8.3 atau lebih baru |
-| Composer | Terpasang |
-| Node.js | Terpasang |
-| npm | Terpasang |
-| Database | SQLite atau MySQL |
+| Requirement | Minimum             |
+| ----------- | ------------------- |
+| PHP         | 8.3 atau lebih baru |
+| Composer    | Terpasang           |
+| Node.js     | Terpasang           |
+| npm         | Terpasang           |
+| Database    | SQLite atau MySQL   |
 
 ## Installation
 
@@ -284,10 +435,10 @@ MIDTRANS_SIGNATURE_KEY=
 MIDTRANS_IS_PRODUCTION=false
 ```
 
-| Environment | Configuration |
-|---|---|
-| Development | Midtrans Sandbox |
-| Production | Midtrans Production |
+| Environment | Configuration       |
+| ----------- | ------------------- |
+| Development | Midtrans Sandbox    |
+| Production  | Midtrans Production |
 
 Gunakan credential Sandbox selama proses pengembangan. Pastikan konfigurasi environment sesuai dengan key yang digunakan.
 
@@ -313,26 +464,26 @@ npm run build
 
 Dokumentasi tambahan tersedia pada direktori `docs/`.
 
-| Document | Description |
-|---|---|
-| [DATABASE.md](docs/DATABASE.md) | Struktur database dan relasi tabel. |
-| [TESTING.md](docs/TESTING.md) | Matriks pengujian aplikasi. |
-| [PRODUCT-BACKLOG.md](docs/PRODUCT-BACKLOG.md) | Daftar kebutuhan dan fitur produk. |
-| [SPRINT-PLAN.md](docs/SPRINT-PLAN.md) | Perencanaan pengerjaan sprint. |
-| [TECHNICAL.md](docs/TECHNICAL.md) | Dokumentasi teknis dan implementasi aplikasi. |
-| [PANDUAN-BELAJAR-DISKON.md](docs/maintenance/PANDUAN-BELAJAR-DISKON.md) | Panduan mempelajari fitur diskon dan kode redeem. |
+| Document                                                                        | Description                                        |
+| ------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [DATABASE.md](docs/DATABASE.md)                                                 | Struktur database dan relasi tabel.                |
+| [TESTING.md](docs/TESTING.md)                                                   | Matriks pengujian aplikasi.                        |
+| [PRODUCT-BACKLOG.md](docs/PRODUCT-BACKLOG.md)                                   | Daftar kebutuhan dan fitur produk.                 |
+| [SPRINT-PLAN.md](docs/SPRINT-PLAN.md)                                           | Perencanaan pengerjaan sprint.                     |
+| [TECHNICAL.md](docs/TECHNICAL.md)                                               | Dokumentasi teknis dan implementasi aplikasi.      |
+| [PANDUAN-BELAJAR-DISKON.md](docs/maintenance/PANDUAN-BELAJAR-DISKON.md)         | Panduan mempelajari fitur diskon dan kode redeem.  |
 | [PANDUAN-MAINTENANCE-DISKON.md](docs/maintenance/PANDUAN-MAINTENANCE-DISKON.md) | Panduan pemeliharaan fitur diskon dan kode redeem. |
 
 ## Current Limitations
 
 Beberapa bagian aplikasi masih memiliki keterbatasan dalam implementasinya.
 
-| Area | Current Status |
-|---|---|
-| Hero Image | Masih menggunakan placeholder. |
-| Product Images | Upload gambar melalui Laravel Storage belum tersedia. |
-| Inventory Stock | Stok diperbarui secara manual. |
-| POS Integration | Inventaris belum terhubung dengan sistem kasir. |
+| Area              | Current Status                                                  |
+| ----------------- | --------------------------------------------------------------- |
+| Hero Image        | Masih menggunakan placeholder.                                  |
+| Product Images    | Upload gambar melalui Laravel Storage belum tersedia.           |
+| Inventory Stock   | Stok diperbarui secara manual.                                  |
+| POS Integration   | Inventaris belum terhubung dengan sistem kasir.                 |
 | Inventory Revenue | Penjualan barang lokasi perlu dicatat sebagai pemasukan manual. |
 
 ## Project Information
