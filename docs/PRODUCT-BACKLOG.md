@@ -2,9 +2,9 @@
 ## Sertikom – The Nice Park Rumpin
 
 **Metode:** Agile Scrum  
-**Jumlah:** 31 Product Backlog Items
+**Jumlah:** 34 Product Backlog Items
 **Prioritas:** High untuk alur utama, Medium untuk fitur pendukung, Low untuk fitur yang dapat dijadwalkan setelah alur inti.
-**Status:** PB-28 sampai PB-31 telah diimplementasikan; hasil uji otomatis dicatat pada TESTING.md.
+**Status:** PB-28 sampai PB-34 telah diimplementasikan; hasil uji otomatis dicatat pada TESTING.md.
 
 ## Daftar Product Backlog Items
 
@@ -41,6 +41,9 @@
 | PB-29 | Discount | Sebagai pengunjung dan pelanggan, saya ingin melihat dan membayar harga promo yang berlaku. | High | Produk aktif menampilkan harga normal, harga promo, dan label saat diskon aktif; backend menghitung harga tiket per unit dan paket sekolah per pengajuan saat checkout. |
 | PB-30 | Discount and Payment | Sebagai pelanggan, saya ingin rincian harga transaksi tetap sama di riwayat. | High | Setiap payment menyimpan subtotal normal, jenis dan nilai diskon, total potongan, serta `gross_amount` final; perubahan produk tidak mengubah snapshot payment. |
 | PB-31 | Redeem Code | Sebagai admin, saya ingin membuat dan mengelola kode redeem agar pelanggan bisa mendapat potongan. | High | Admin membuat kode persentase atau nominal dan mengaktifkan/menonaktifkannya. Kode berlaku untuk tiket umum dan paket sekolah, menggantikan diskon produk, hanya dapat dipakai satu kali total, dicadangkan selama payment pending, dan dianggap terpakai setelah pembayaran berhasil. Snapshot kode tersimpan pada payment. |
+| PB-32 | Finance | Sebagai admin, saya ingin melihat pemasukan tiket dan mencatat pemasukan lain serta pengeluaran. | High | Ringkasan dapat difilter berdasarkan periode. Pemasukan tiket hanya dihitung dari payment dengan `paid_at`; pemasukan lain dan pengeluaran dicatat manual, divalidasi, dan dapat diubah atau dihapus. |
+| PB-33 | Venue Inventory | Sebagai admin, saya ingin mengelola barang yang dijual di lokasi. | High | Admin mengelola nama, kategori, deskripsi, satuan, stok, modal, harga jual, dan status aktif. Stok tidak boleh negatif; barang dengan stok tersisa tidak dapat dihapus. |
+| PB-34 | Finance Export | Sebagai admin, saya ingin mengunduh laporan keuangan Excel agar dapat menyimpan rincian dan bukti transaksi. | High | File `.xlsx` mengikuti rentang tanggal, memuat ringkasan serta seluruh pembayaran Midtrans terverifikasi dan catatan manual yang sesuai filter, dan hanya dapat diunduh admin. Nilai teks dari catatan diekspor sebagai teks, bukan formula. |
 
 ## Ketergantungan
 
@@ -53,6 +56,9 @@
 - PB-29 bergantung pada PB-05, PB-06, PB-08, PB-09, PB-12, dan PB-28 agar harga katalog dan checkout memakai aturan yang sama.
 - PB-30 bergantung pada PB-15, PB-16, dan PB-29 agar setiap percobaan payment menyimpan nominal final yang sama dengan transaksi Midtrans.
 - PB-31 bergantung pada PB-15, PB-16, PB-28, PB-29, dan PB-30 agar kode tidak digabung dengan diskon produk, terikat ke payment, dilepas jika payment gagal/kedaluwarsa, dan dipakai hanya setelah pembayaran berhasil.
+- PB-32 bergantung pada PB-16 agar pemasukan tiket mengikuti payment yang dikonfirmasi server.
+- PB-33 tidak bergantung pada alur tiket atau payment. Penjualan inventaris belum terhubung ke kasir dan tidak mengubah stok atau catatan keuangan secara otomatis.
+- PB-34 bergantung pada PB-32 agar angka ringkasan dan rincian ekspor mengikuti aturan periode serta sumber pemasukan yang sama dengan halaman keuangan.
 
 ## Definition of Ready
 

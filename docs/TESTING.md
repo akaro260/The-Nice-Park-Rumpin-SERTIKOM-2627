@@ -84,6 +84,14 @@ Project menggunakan Pest. Jalankan pengujian hanya pada environment lokal/test d
 | TC-61 | Redeem payment | Kode direservasi ketika payment pending lalu payment expire | Kode dilepaskan dan dapat digunakan pada percobaan payment baru |
 | TC-62 | Redeem validasi | Potongan kode nominal sama dengan atau lebih besar dari harga produk | Checkout menolak kode tanpa membuat registration atau payment |
 | TC-63 | Redeem konfigurasi | Jenis diskon tersimpan tidak dikenal | Checkout menolak kode dan tidak membuat registration atau payment |
+| TC-64 | Keuangan | Ringkasan periode menggabungkan payment terverifikasi dan pemasukan manual, serta mengecualikan payment pending | Total pemasukan dan selisih sesuai data periode |
+| TC-65 | Keuangan | Admin menambah, mengubah, dan menghapus catatan pemasukan atau pengeluaran | Data tervalidasi dan perubahan tersimpan |
+| TC-66 | Inventaris | Admin menambah dan mengubah barang lokasi | Nama, kategori, satuan, stok, modal, harga jual, dan status tersimpan |
+| TC-67 | Inventaris | Admin menghapus barang yang masih memiliki stok | Penghapusan ditolak sampai stok dicatat menjadi nol |
+| TC-68 | Akses | Tamu atau customer membuka halaman keuangan dan inventaris | Tamu diarahkan ke login; customer ditolak |
+| TC-69 | Ekspor keuangan | Admin mengekspor rentang tanggal ke Excel | Workbook berisi ringkasan, semua pembayaran terverifikasi, dan catatan manual yang sesuai filter |
+| TC-70 | Ekspor keuangan | Rentang tanggal terbalik atau pengguna tidak berwenang meminta ekspor | Validasi menolak rentang; tamu/customer tidak dapat mengunduh |
+| TC-71 | Ekspor keuangan | Kategori atau keterangan manual diawali karakter formula Excel | Nilai diekspor sebagai teks, bukan formula |
 
 ## 4. Pengujian Midtrans
 
@@ -109,8 +117,12 @@ Catat commit/build, environment (local/Sandbox), waktu, status, bukti non-rahasi
 | TC-56 | Pass (otomatis) | Skenario payment sekolah kedaluwarsa lalu checkout ulang dengan harga terbaru di `tests/Feature/CatalogAndBookingTest.php`. |
 | TC-57 | Pass (otomatis) | Pembulatan persentase half-up diverifikasi di katalog dan nominal checkout pada `tests/Feature/CatalogAndBookingTest.php`. |
 | TC-58 sampai TC-63 | Pass (otomatis) | Dicakup oleh `tests/Feature/CatalogAndBookingTest.php`: akses admin, normalisasi dan validasi termasuk konfigurasi rusak, penerapan untuk tiket umum/sekolah, reservasi, konsumsi setelah settlement, dan pelepasan setelah expire. |
+| TC-64 sampai TC-68 | Pass (otomatis) | Dicakup oleh `tests/Feature/AdminFinanceInventoryTest.php`: perhitungan pemasukan terverifikasi, CRUD catatan manual, validasi inventaris, perlindungan stok saat hapus, dan otorisasi admin. |
+| TC-69 sampai TC-71 | Pass (otomatis) | `tests/Feature/AdminFinanceInventoryTest.php` memeriksa isi workbook, filter tanggal, akses admin, validasi rentang, serta escaping teks yang bisa dianggap formula. |
 
-**Bukti eksekusi:** `php artisan test --compact` lulus dengan 49 test dan 340 assertion; `npm run build` lulus. `php artisan migrate:status` dan `php artisan migrate --pretend --no-interaction` belum dapat dijalankan karena koneksi MySQL lokal pada `127.0.0.1:3306` ditolak. Migration kode redeem belum diterapkan atau diverifikasi oleh pengerjaan ini. Jangan anggap pengujian Midtrans Sandbox manual lulus dari mock feature test.
+**Bukti eksekusi terbaru:** `php artisan test --compact tests\Feature\AdminFinanceInventoryTest.php` lulus dengan 5 test dan 67 assertion. Full suite menghasilkan 50 test lulus dan 4 gagal dari 54 test, dengan 387 assertion. Kegagalan terkait ekspektasi teks lama pada halaman detail/katalog, empty state welcome, serta judul dan copy halaman login/register. `npm run build` lulus pada verifikasi sebelumnya. `php artisan migrate:status` dan `php artisan migrate --pretend --no-interaction` dari sesi ini belum dapat dijalankan karena koneksi MySQL lokal pada `127.0.0.1:3306` ditolak.
+
+Pengguna mengonfirmasi sudah melakukan pengujian manual pada UI browser, migration MySQL, dan Midtrans Sandbox. Hasil masing-masing belum dikonfirmasi, jadi dokumentasi ini mencatat pengujian tersebut sebagai sudah dilakukan, bukan sebagai lulus. Jangan anggap hasil Midtrans Sandbox lulus tanpa konfirmasi atau bukti hasil.
 
 ## 6. Kriteria Penerimaan
 

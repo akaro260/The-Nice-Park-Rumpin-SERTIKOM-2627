@@ -2,10 +2,10 @@
 ## Sertikom – The Nice Park Rumpin
 
 **Metode:** Agile Scrum  
-**Jumlah sprint:** 7
+**Jumlah sprint:** 8
 
-Pemetaan ini menempatkan semua 31 PBI tepat satu kali. Perubahan setelah sprint review dicatat pada backlog.
-**Status:** Sprint 6 dan Sprint 7 telah diimplementasikan. Migration kode redeem belum dapat diverifikasi pada MySQL lokal karena koneksi database tidak tersedia; lihat `docs/TESTING.md`.
+Pemetaan ini menempatkan semua 34 PBI tepat satu kali. Perubahan setelah sprint review dicatat pada backlog.
+**Status:** Sprint 6 sampai Sprint 8 telah diimplementasikan. Pengguna melaporkan sudah menguji migration MySQL dan Midtrans Sandbox, tetapi hasil belum dikonfirmasi. Verifikasi dari sesi ini tetap terhambat oleh koneksi database lokal; lihat `docs/TESTING.md`.
 
 ## Sprint 1: Fondasi dan Autentikasi
 
@@ -101,6 +101,18 @@ Pemetaan ini menempatkan semua 31 PBI tepat satu kali. Perubahan setelah sprint 
 
 **Deliverable:** Kode admin mendukung persentase atau nominal. Kode berlaku untuk kedua jenis produk dan menggantikan diskon produk, bukan ditumpuk. Checkout mencadangkan satu kode selama payment pending, menghabiskan kode setelah pembayaran berhasil, dan melepaskannya saat payment expire, cancel, atau deny. Payment menyimpan snapshot kode dan nominal yang dikirim ke Midtrans.
 
+## Sprint 8: Keuangan dan Inventaris Lokasi
+
+**Tujuan:** Membantu admin mencatat arus kas di luar payment tiket dan mengelola barang yang tersedia di lokasi.
+
+| PBI | Hasil |
+|---|---|
+| PB-32 | Ringkasan pemasukan dan pengeluaran berdasarkan periode, dengan pemasukan tiket dari payment terverifikasi dan catatan manual untuk transaksi lain |
+| PB-33 | CRUD inventaris barang lokasi dengan stok, satuan, modal, harga jual, dan status aktif |
+| PB-34 | Ekspor `.xlsx` berisi ringkasan dan rincian transaksi sesuai filter tanggal |
+
+**Deliverable:** Payment tanpa `paid_at` tidak dihitung sebagai pemasukan. Catatan manual dapat divalidasi dan dikelola admin. Admin dapat mengunduh laporan Excel untuk periode yang dipilih. Barang dengan stok tersisa tidak dapat dihapus. Inventaris belum terhubung ke kasir, sehingga penjualan belum mengurangi stok atau mencatat pemasukan secara otomatis.
+
 ## Rekap Pemetaan
 
 - Sprint 1: PB-01 sampai PB-04 (4).
@@ -110,6 +122,7 @@ Pemetaan ini menempatkan semua 31 PBI tepat satu kali. Perubahan setelah sprint 
 - Sprint 5: PB-25, PB-27 (2).
 - Sprint 6: PB-28 sampai PB-30 (3).
 - Sprint 7: PB-31 (1).
+- Sprint 8: PB-32 sampai PB-34 (3).
 
 ## Sprint Review
 

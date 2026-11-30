@@ -7,6 +7,7 @@ use App\Models\Ticket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -38,10 +39,21 @@ class ProductController extends Controller
     {
         $data = $this->validatedData($request);
 
-        $product = Ticket::query()->create([
-            ...$data,
-            'available_quota' => $data['quota'],
-        ]);
+        $imagePath = $request->file('image')?->store('tickets', 'public');
+
+        try {
+            $product = Ticket::query()->create([
+                ...$data,
+                'image' => $imagePath,
+                'available_quota' => $data['quota'],
+            ]);
+        } catch (\Throwable $exception) {
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
+            }
+
+            throw $exception;
+        }
 
         return to_route('admin.products.edit', $product)
             ->with('success', 'Produk berhasil ditambahkan.');
@@ -56,48 +68,68 @@ class ProductController extends Controller
     {
         $data = $this->validatedData($request);
 
-        DB::transaction(function () use ($product, $data): void {
-            $lockedProduct = Ticket::query()
-                ->lockForUpdate()
-                ->findOrFail($product->id);
+        $newImagePath = $request->file('image')?->store('tickets', 'public');
+        $oldImagePath = $product->image;
 
-            if (
-                $lockedProduct->type !== $data['type'] &&
-                $lockedProduct->registrations()->exists()
-            ) {
-                throw ValidationException::withMessages([
-                    'type' => 'Jenis produk tidak dapat diubah setelah memiliki pesanan.',
-                ]);
-            }
+        try {
+            DB::transaction(function () use (
+                $product,
+                $data,
+                $newImagePath
+            ): void {
+                $lockedProduct = Ticket::query()
+                    ->lockForUpdate()
+                    ->findOrFail($product->id);
 
-            $dateQuotas = DB::table('ticket_date_quotas')
-                ->where('ticket_id', $lockedProduct->id)
-                ->lockForUpdate()
-                ->get();
-
-            foreach ($dateQuotas as $dateQuota) {
-                $usedQuota = $dateQuota->quota - $dateQuota->available_quota;
-
-                if ($data['quota'] < $usedQuota) {
+                if (
+                    $lockedProduct->type !== $data['type'] &&
+                    $lockedProduct->registrations()->exists()
+                ) {
                     throw ValidationException::withMessages([
-                        'quota' => 'Kuota baru tidak boleh kurang dari jumlah peserta yang sudah dipesan.',
+                        'type' => 'Jenis produk tidak dapat diubah setelah memiliki pesanan.',
                     ]);
                 }
 
-                DB::table('ticket_date_quotas')
-                    ->where('id', $dateQuota->id)
-                    ->update([
-                        'quota' => $data['quota'],
-                        'available_quota' => $data['quota'] - $usedQuota,
-                        'updated_at' => now(),
-                    ]);
+                $dateQuotas = DB::table('ticket_date_quotas')
+                    ->where('ticket_id', $lockedProduct->id)
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($dateQuotas as $dateQuota) {
+                    $usedQuota = $dateQuota->quota - $dateQuota->available_quota;
+
+                    if ($data['quota'] < $usedQuota) {
+                        throw ValidationException::withMessages([
+                            'quota' => 'Kuota baru tidak boleh kurang dari jumlah peserta yang sudah dipesan.',
+                        ]);
+                    }
+
+                    DB::table('ticket_date_quotas')
+                        ->where('id', $dateQuota->id)
+                        ->update([
+                            'quota' => $data['quota'],
+                            'available_quota' => $data['quota'] - $usedQuota,
+                            'updated_at' => now(),
+                        ]);
+                }
+
+                $lockedProduct->update([
+                    ...$data,
+                    'image' => $newImagePath ?? $lockedProduct->image,
+                    'available_quota' => $data['quota'],
+                ]);
+            });
+        } catch (\Throwable $exception) {
+            if ($newImagePath) {
+                Storage::disk('public')->delete($newImagePath);
             }
 
-            $lockedProduct->update([
-                ...$data,
-                'available_quota' => $data['quota'],
-            ]);
-        });
+            throw $exception;
+        }
+
+        if ($newImagePath && $oldImagePath) {
+            Storage::disk('public')->delete($oldImagePath);
+        }
 
         return to_route('admin.products.index')
             ->with('success', 'Perubahan produk berhasil disimpan.');
@@ -105,6 +137,8 @@ class ProductController extends Controller
 
     public function destroy(Ticket $product): RedirectResponse
     {
+        $imagePath = $product->image;
+
         $deleted = DB::transaction(function () use ($product): bool {
             $lockedProduct = Ticket::query()
                 ->lockForUpdate()
@@ -112,7 +146,9 @@ class ProductController extends Controller
 
             if (
                 $lockedProduct->registrations()->exists() ||
-                DB::table('ticket_date_quotas')->where('ticket_id', $lockedProduct->id)->exists()
+                DB::table('ticket_date_quotas')
+                    ->where('ticket_id', $lockedProduct->id)
+                    ->exists()
             ) {
                 return false;
             }
@@ -124,7 +160,14 @@ class ProductController extends Controller
 
         if (! $deleted) {
             return to_route('admin.products.index')
-                ->with('error', 'Produk yang memiliki riwayat kunjungan tidak dapat dihapus. Nonaktifkan produk agar riwayat tetap tersimpan.');
+                ->with(
+                    'error',
+                    'Produk yang memiliki riwayat kunjungan tidak dapat dihapus. Nonaktifkan produk agar riwayat tetap tersimpan.'
+                );
+        }
+
+        if ($imagePath) {
+            Storage::disk('public')->delete($imagePath);
         }
 
         return to_route('admin.products.index')
@@ -152,11 +195,20 @@ class ProductController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:general,school'],
             'description' => ['nullable', 'string', 'max:10000'],
+            'image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
             'price' => ['required', 'integer', 'min:1', 'max:9999999999'],
             'quota' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'is_active' => ['required', 'boolean'],
             'discount_is_active' => ['sometimes', 'boolean'],
         ]);
+
+        // File gambar diproses terpisah di method store dan update.
+        unset($data['image']);
 
         $data['is_active'] = $request->boolean('is_active');
         $data['discount_is_active'] = $request->boolean('discount_is_active');
@@ -167,6 +219,7 @@ class ProductController extends Controller
             'discount_starts_on',
             'discount_ends_on',
         ];
+
         $hasDiscountConfiguration = collect($discountFields)
             ->contains(fn (string $field): bool => $request->filled($field));
 
@@ -179,6 +232,7 @@ class ProductController extends Controller
                     ? 'max:99'
                     : 'max:9999999999',
             ];
+
             $discountData = $request->validate([
                 'discount_type' => ['required', 'in:percentage,fixed'],
                 'discount_value' => $discountValueRules,
@@ -192,7 +246,10 @@ class ProductController extends Controller
 
             $discountValue = (int) $discountData['discount_value'];
 
-            if ($discountData['discount_type'] === 'fixed' && $discountValue >= $data['price']) {
+            if (
+                $discountData['discount_type'] === 'fixed' &&
+                $discountValue >= $data['price']
+            ) {
                 throw ValidationException::withMessages([
                     'discount_value' => 'Nominal diskon harus lebih kecil dari harga normal.',
                 ]);

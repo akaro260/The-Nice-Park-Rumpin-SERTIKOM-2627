@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\FinanceController;
+use App\Http\Controllers\Admin\FinancialEntryController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\SchoolApplicationController;
+use App\Http\Controllers\Admin\VenueProductController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\PaymentController;
@@ -38,6 +41,17 @@ Route::middleware(['auth', 'admin'])
     ->name('admin.')
     ->group(function () {
         Route::resource('products', ProductController::class)->except('show');
+        Route::get('/finance', [FinanceController::class, 'index'])
+            ->name('finance.index');
+        Route::get('/finance/export', [FinanceController::class, 'export'])
+            ->name('finance.export');
+        Route::post('/finance/entries', [FinancialEntryController::class, 'store'])
+            ->name('finance.entries.store');
+        Route::patch('/finance/entries/{entry}', [FinancialEntryController::class, 'update'])
+            ->name('finance.entries.update');
+        Route::delete('/finance/entries/{entry}', [FinancialEntryController::class, 'destroy'])
+            ->name('finance.entries.destroy');
+        Route::resource('inventory', VenueProductController::class)->except('show');
         Route::get('/promo-codes', [PromoCodeController::class, 'index'])
             ->name('promo-codes.index');
         Route::post('/promo-codes', [PromoCodeController::class, 'store'])

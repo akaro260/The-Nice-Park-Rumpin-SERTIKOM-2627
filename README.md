@@ -1,92 +1,282 @@
 # The Nice Park Rumpin
 
-Aplikasi katalog dan pemesanan tiket umum serta paket sekolah. Admin mengelola produk dan kode redeem dari dashboard. Pelanggan dapat memesan tiket umum atau mengajukan paket sekolah, lalu membayar melalui Midtrans.
+### Web-Based Ticketing & Tourism Management System
 
-## Fitur website
+<p align="center">
+  Aplikasi pemesanan tiket wisata, pengajuan paket sekolah, pembayaran digital, dan pengelolaan operasional wisata dalam satu platform.
+</p>
 
-### Pengunjung dan pelanggan
+<p align="center">
+  <img src="https://img.shields.io/badge/Laravel-Framework-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
+  <img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP">
+  <img src="https://img.shields.io/badge/Database-MySQL%20%7C%20SQLite-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="Database">
+  <img src="https://img.shields.io/badge/Payment-Midtrans-00A5CF?style=for-the-badge" alt="Midtrans">
+</p>
 
-- Halaman utama menampilkan tiket umum dan paket sekolah aktif dari database, termasuk deskripsi, harga, promo produk, dan kuota.
-- Halaman detail menampilkan informasi produk dan ketersediaan berdasarkan tanggal kunjungan.
-- Pelanggan dapat membuat akun, masuk, memverifikasi email, meminta reset kata sandi, dan mengelola profil.
-- Pemesanan tiket umum meminta tanggal kunjungan, jumlah tiket, serta kode redeem jika tersedia.
-- Pengajuan paket sekolah meminta nama sekolah, penanggung jawab, tanggal kunjungan, dan jumlah peserta. Pengajuan harus disetujui admin sebelum pembayaran.
-- Dashboard pelanggan menampilkan daftar pesanan, status pengajuan dan pembayaran, rincian diskon, alasan penolakan, serta kode e-ticket setelah pembayaran berhasil.
-- Pelanggan dapat melanjutkan pembayaran yang masih menunggu atau meminta aplikasi memeriksa status terbaru ke Midtrans.
+---
 
-### Dashboard admin
+## Overview
 
-- Admin dapat menambah, melihat, mengubah, dan menghapus tiket umum maupun paket sekolah.
-- Data produk mencakup nama, deskripsi, harga, kuota per tanggal, dan status aktif. Produk nonaktif tidak tampil di katalog publik.
-- Admin dapat mengatur diskon produk berupa persentase atau nominal tetap, masa berlaku, dan status aktif.
-- Admin dapat meninjau pengajuan sekolah, menyetujui atau menolak pengajuan, serta mencatat alasan penolakan.
-- Admin dapat membuat kode redeem dengan diskon persentase atau nominal, mengaktifkan atau menonaktifkannya, dan melihat status penggunaannya. Kode berlaku satu kali total untuk tiket umum atau paket sekolah.
-- Produk yang sudah memiliki riwayat pesanan tidak dapat dihapus. Admin dapat menonaktifkannya agar produk tidak muncul lagi di katalog.
+**The Nice Park Rumpin** merupakan aplikasi web yang dikembangkan untuk mempermudah proses pemesanan tiket wisata dan pengelolaan operasional The Nice Park Rumpin.
 
-### Harga dan pembayaran
+Aplikasi menyediakan dua jenis layanan pemesanan, yaitu tiket umum dan paket kunjungan sekolah. Pelanggan dapat melakukan pemesanan secara online, memantau status transaksi, dan memperoleh e-ticket setelah pembayaran berhasil diverifikasi.
 
-- Backend menghitung harga dan total transaksi dari data produk. Harga yang dikirim browser tidak digunakan sebagai sumber transaksi.
-- Diskon produk hanya berlaku dalam periode yang diatur admin. Kode redeem menggantikan diskon produk pada transaksi yang menggunakannya.
-- Rincian harga, diskon, kode redeem, dan total disimpan pada pembayaran agar riwayat transaksi tetap sesuai dengan saat pemesanan.
-- Pembayaran menggunakan Midtrans Snap. Server memeriksa signature notifikasi, order, dan nominal sebelum mengonfirmasi pesanan.
-- Kuota tanggal kunjungan dikelola saat checkout. Kuota yang tertahan dilepas jika pembayaran gagal, dibatalkan, atau kedaluwarsa.
+Selain layanan pemesanan, tersedia dashboard admin untuk mengelola produk, kuota kunjungan, diskon, kode redeem, laporan keuangan, dan inventaris barang lokasi.
+
+## Features
+
+### Customer Platform
+
+| Feature | Description |
+|---|---|
+| Authentication | Registrasi, login, verifikasi email, reset kata sandi, dan pengelolaan profil. |
+| Ticket Catalog | Menampilkan tiket umum dan paket sekolah aktif dari database. |
+| Product Detail | Menampilkan deskripsi, harga, promo, dan ketersediaan berdasarkan tanggal kunjungan. |
+| General Booking | Pemesanan tiket umum berdasarkan tanggal kunjungan dan jumlah tiket. |
+| School Application | Pengajuan kunjungan sekolah dengan informasi sekolah, PIC, tanggal, dan jumlah peserta. |
+| Redeem Code | Penggunaan kode redeem jika tersedia. |
+| Order History | Melihat riwayat pesanan, rincian transaksi, dan status pembayaran. |
+| Application Status | Memantau status pengajuan sekolah dan alasan penolakan. |
+| E-Ticket | Menampilkan kode e-ticket setelah pembayaran berhasil diverifikasi. |
+| Payment Status | Melanjutkan pembayaran tertunda atau meminta pemeriksaan status terbaru ke Midtrans. |
+
+### Admin Dashboard
+
+**Product Management**
+
+- Menambah, melihat, mengubah, dan menghapus tiket umum maupun paket sekolah.
+- Mengelola nama, deskripsi, harga, kuota per tanggal, dan status aktif produk.
+- Menyembunyikan produk nonaktif dari katalog publik.
+- Mencegah penghapusan produk yang telah memiliki riwayat pesanan. Produk tersebut dapat dinonaktifkan agar tidak muncul lagi di katalog.
+
+**Product Discount**
+
+- Mengatur diskon dalam bentuk persentase atau nominal tetap.
+- Menentukan tanggal mulai dan berakhirnya diskon.
+- Mengaktifkan atau menonaktifkan diskon melalui dashboard.
+
+**School Application Management**
+
+- Melihat dan meninjau pengajuan paket sekolah.
+- Menyetujui atau menolak pengajuan.
+- Mencatat alasan penolakan untuk ditampilkan kepada pelanggan.
+- Memungkinkan pembayaran setelah pengajuan mendapatkan persetujuan admin.
+
+**Redeem Code Management**
+
+- Membuat kode redeem dengan potongan persentase atau nominal tetap.
+- Mengaktifkan dan menonaktifkan kode redeem.
+- Melihat status penggunaan kode redeem.
+- Menerapkan ketentuan satu kali penggunaan secara keseluruhan untuk tiket umum maupun paket sekolah.
+
+**Financial Management**
+
+- Melihat ringkasan pemasukan dan pengeluaran berdasarkan periode.
+- Menghitung pemasukan tiket berdasarkan pembayaran Midtrans yang telah terverifikasi.
+- Mencatat pemasukan lain dan pengeluaran secara manual.
+- Mengunduh laporan keuangan dalam format `.xlsx`.
+- Menyertakan ringkasan, rincian pembayaran Midtrans, dan catatan manual dalam laporan.
+- Menghasilkan laporan sebagai snapshot data pada saat file diunduh, bukan sebagai log perubahan.
+
+**Inventory Management**
+
+- Mencatat barang inventaris lokasi.
+- Mengelola kategori, jumlah stok, satuan, modal, dan harga jual.
+- Memperbarui stok secara manual.
+- Mencatat penjualan barang lokasi sebagai pemasukan manual karena inventaris belum terhubung dengan sistem kasir.
+
+## Business Process
+
+### General Ticket Booking
+
+Proses pemesanan tiket umum dimulai dari pemilihan produk hingga pelanggan memperoleh e-ticket setelah pembayaran berhasil diverifikasi.
+
+```mermaid
+flowchart TD
+    A["Browse Ticket Catalog"] --> B["Select Ticket"]
+    B --> C["Select Visit Date"]
+    C --> D["Enter Ticket Quantity"]
+    D --> E["Apply Redeem Code (Optional)"]
+    E --> F["Backend Price Calculation"]
+    F --> G["Midtrans Snap Payment"]
+    G --> H["Payment Verification"]
+    H --> I["Order Confirmed"]
+    I --> J["E-Ticket Available"]
+```
+
+### School Package Booking
+
+Pengajuan paket sekolah harus melalui proses pemeriksaan dan persetujuan admin sebelum pelanggan dapat melakukan pembayaran.
+
+```mermaid
+flowchart TD
+    A["Browse School Packages"] --> B["Submit School Application"]
+    B --> C["Admin Review"]
+    C --> D{"Application Decision"}
+    D -->|Rejected| E["Rejection Reason"]
+    D -->|Approved| F["Payment Available"]
+    F --> G["Midtrans Snap Payment"]
+    G --> H["Payment Verification"]
+    H --> I["Application Confirmed"]
+    I --> J["E-Ticket Available"]
+```
+
+## Pricing and Payment Rules
+
+- Backend menjadi sumber utama perhitungan harga dan total transaksi.
+- Harga yang dikirim oleh browser tidak digunakan sebagai sumber nilai transaksi.
+- Diskon produk hanya berlaku selama periode yang telah ditentukan admin.
+- Kode redeem menggantikan diskon produk apabila digunakan dalam transaksi yang sama.
+- Rincian harga, diskon, kode redeem, dan total transaksi disimpan pada data pembayaran agar riwayat tetap sesuai dengan kondisi saat pemesanan.
+- Pembayaran menggunakan integrasi Midtrans Snap.
+- Server memverifikasi signature notifikasi, identitas order, dan nominal transaksi sebelum mengonfirmasi pembayaran.
+- Kuota tanggal kunjungan dikelola pada proses checkout.
+- Kuota yang tertahan dilepaskan apabila pembayaran gagal, dibatalkan, atau kedaluwarsa.
 - Setelah pembayaran terverifikasi, pesanan dikonfirmasi dan kode e-ticket ditampilkan pada dashboard pelanggan.
 
-### Tampilan dan gambar
+## Interface and Design
 
-- Antarmuka menggunakan palet Tropical Adventure dan dirancang untuk tampilan desktop maupun perangkat mobile.
-- Hero dan area foto produk saat ini berupa placeholder. Upload gambar ke Laravel Storage belum tersedia.
+Antarmuka aplikasi dirancang menggunakan pendekatan **Tropical Adventure** dengan fokus pada konsistensi tampilan dan kemudahan penggunaan.
 
-## Persyaratan
+| Aspect | Description |
+|---|---|
+| Design Approach | Clean, modern, and responsive interface |
+| Color Palette | Tropical Adventure |
+| Desktop | Layout untuk layar desktop |
+| Mobile | Layout responsif untuk perangkat mobile |
+| Product Catalog | Data produk ditampilkan secara dinamis dari database |
 
-- PHP 8.3 atau lebih baru
-- Composer
-- Node.js dan npm
-- Database yang didukung Laravel, seperti SQLite atau MySQL
+Area hero dan foto produk saat ini masih menggunakan placeholder. Fitur upload gambar melalui Laravel Storage belum tersedia.
 
-## Menjalankan secara lokal
+## Technology Stack
 
-1. Pasang dependency PHP dan siapkan file environment:
+| Category | Technology |
+|---|---|
+| Backend Language | PHP 8.3+ |
+| Framework | Laravel |
+| Database | MySQL / SQLite |
+| Dependency Manager | Composer |
+| Frontend Tooling | Node.js & npm |
+| Payment Gateway | Midtrans Snap |
+| Financial Export | Excel `.xlsx` |
 
-   ```powershell
-   composer install
-   Copy-Item .env.example .env
-   php artisan key:generate
-   ```
+## Requirements
 
-2. Atur database pada `.env`. `.env.example` menggunakan SQLite. Untuk MySQL, atur `DB_CONNECTION=mysql` serta `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai database lokal.
+Pastikan perangkat sudah memiliki kebutuhan berikut sebelum menjalankan aplikasi.
 
-   Jika memakai SQLite dan file database belum ada, buat file `database\database.sqlite`.
+| Requirement | Minimum |
+|---|---|
+| PHP | 8.3 atau lebih baru |
+| Composer | Terpasang |
+| Node.js | Terpasang |
+| npm | Terpasang |
+| Database | SQLite atau MySQL |
 
-3. Jalankan migration dan siapkan asset:
+## Installation
 
-   ```powershell
-   php artisan migrate --no-interaction
-   npm install
-   npm run build
-   ```
+### 1. Clone Repository
 
-4. Jalankan aplikasi:
+```powershell
+git clone <URL-REPOSITORY>
+cd <NAMA-FOLDER-PROYEK>
+```
 
-   ```powershell
-   php artisan serve
-   ```
+Ganti URL repository dan nama folder sesuai proyek yang digunakan.
 
-Untuk kebutuhan pengembangan frontend, jalankan `npm run dev` di terminal terpisah.
+### 2. Install Dependencies
 
-## Menyiapkan akun admin
+Jalankan perintah berikut untuk memasang dependency PHP dan menyiapkan environment.
 
-Daftar akun melalui aplikasi, lalu berikan role admin kepada akun tersebut:
+```powershell
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+```
+
+### 3. Configure Database
+
+Atur konfigurasi database pada file `.env`.
+
+**SQLite**
+
+```dotenv
+DB_CONNECTION=sqlite
+```
+
+Jika file database belum tersedia, buat file berikut:
+
+```text
+database/database.sqlite
+```
+
+**MySQL**
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=Theniceprakrumpin
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Sesuaikan nama database, username, dan password dengan konfigurasi database lokal.
+
+### 4. Run Migration
+
+Jalankan migration untuk membuat struktur tabel database.
+
+```powershell
+php artisan migrate --no-interaction
+```
+
+Pastikan proses migration berhasil sebelum melanjutkan ke tahap berikutnya.
+
+### 5. Install and Build Frontend
+
+```powershell
+npm install
+npm run build
+```
+
+### 6. Start Development Server
+
+```powershell
+php artisan serve
+```
+
+Aplikasi dapat diakses melalui alamat berikut:
+
+```text
+http://127.0.0.1:8000
+```
+
+Untuk kebutuhan pengembangan frontend, jalankan perintah berikut pada terminal terpisah:
+
+```powershell
+npm run dev
+```
+
+## Admin Account Setup
+
+Buat akun melalui halaman registrasi aplikasi terlebih dahulu.
+
+Setelah akun berhasil dibuat, jalankan command berikut untuk memberikan role admin:
 
 ```powershell
 php artisan app:make-admin email-terdaftar
 ```
 
-Command hanya berlaku untuk akun yang sudah terdaftar. Jangan menaruh kata sandi atau credential admin di source code.
+Ganti `email-terdaftar` dengan alamat email akun yang sudah terdaftar.
 
-## Konfigurasi Midtrans
+**Catatan:**
 
-Isi konfigurasi berikut di `.env` untuk environment yang digunakan:
+- Command hanya berlaku untuk akun yang sudah tersedia di database.
+- Jangan menyimpan kata sandi atau credential admin secara langsung di source code.
+
+## Midtrans Configuration
+
+Tambahkan konfigurasi berikut pada file `.env`.
 
 ```dotenv
 MIDTRANS_SERVER_KEY=
@@ -94,27 +284,70 @@ MIDTRANS_SIGNATURE_KEY=
 MIDTRANS_IS_PRODUCTION=false
 ```
 
-Gunakan key Sandbox saat pengembangan dan pastikan `MIDTRANS_IS_PRODUCTION` sesuai dengan key. Jangan commit `.env` atau membagikan key. Konfigurasi webhook dan langkah verifikasi lebih rinci ada di [docs/TECHNICAL.md](docs/TECHNICAL.md).
+| Environment | Configuration |
+|---|---|
+| Development | Midtrans Sandbox |
+| Production | Midtrans Production |
 
-## Pengujian
+Gunakan credential Sandbox selama proses pengembangan. Pastikan konfigurasi environment sesuai dengan key yang digunakan.
 
-Jalankan seluruh test Laravel:
+Jangan mengunggah file `.env` atau membagikan credential Midtrans ke repository publik.
+
+Untuk konfigurasi webhook dan detail implementasi pembayaran, lihat [Dokumentasi Teknis](docs/TECHNICAL.md).
+
+## Testing
+
+Jalankan seluruh pengujian Laravel menggunakan perintah berikut:
 
 ```powershell
 php artisan test --compact
 ```
 
-Bangun asset untuk produksi:
+Untuk membangun asset frontend:
 
 ```powershell
 npm run build
 ```
 
-## Dokumentasi project
+## Project Documentation
 
-- [Skema dan tabel database](docs/DATABASE.md)
-- [Matriks pengujian](docs/TESTING.md)
-- [Product backlog](docs/PRODUCT-BACKLOG.md)
-- [Rencana sprint](docs/SPRINT-PLAN.md)
-- [Panduan belajar fitur diskon dan kode redeem](docs/maintenance/PANDUAN-BELAJAR-DISKON.md)
-- [Panduan maintenance diskon dan kode redeem](docs/maintenance/PANDUAN-MAINTENANCE-DISKON.md)
+Dokumentasi tambahan tersedia pada direktori `docs/`.
+
+| Document | Description |
+|---|---|
+| [DATABASE.md](docs/DATABASE.md) | Struktur database dan relasi tabel. |
+| [TESTING.md](docs/TESTING.md) | Matriks pengujian aplikasi. |
+| [PRODUCT-BACKLOG.md](docs/PRODUCT-BACKLOG.md) | Daftar kebutuhan dan fitur produk. |
+| [SPRINT-PLAN.md](docs/SPRINT-PLAN.md) | Perencanaan pengerjaan sprint. |
+| [TECHNICAL.md](docs/TECHNICAL.md) | Dokumentasi teknis dan implementasi aplikasi. |
+| [PANDUAN-BELAJAR-DISKON.md](docs/maintenance/PANDUAN-BELAJAR-DISKON.md) | Panduan mempelajari fitur diskon dan kode redeem. |
+| [PANDUAN-MAINTENANCE-DISKON.md](docs/maintenance/PANDUAN-MAINTENANCE-DISKON.md) | Panduan pemeliharaan fitur diskon dan kode redeem. |
+
+## Current Limitations
+
+Beberapa bagian aplikasi masih memiliki keterbatasan dalam implementasinya.
+
+| Area | Current Status |
+|---|---|
+| Hero Image | Masih menggunakan placeholder. |
+| Product Images | Upload gambar melalui Laravel Storage belum tersedia. |
+| Inventory Stock | Stok diperbarui secara manual. |
+| POS Integration | Inventaris belum terhubung dengan sistem kasir. |
+| Inventory Revenue | Penjualan barang lokasi perlu dicatat sebagai pemasukan manual. |
+
+## Project Information
+
+**Project:** The Nice Park Rumpin  
+**Category:** Web Application  
+**Purpose:** Ticketing and Tourism Management  
+**Development:** Software Engineering (RPL) Learning Project
+
+---
+
+<p align="center">
+  <strong>The Nice Park Rumpin</strong>
+  <br>
+  <sub>Ticketing · School Packages · Payment · Inventory Management</sub>
+  <br><br>
+  <sub>Developed as a Software Engineering learning project.</sub>
+</p>

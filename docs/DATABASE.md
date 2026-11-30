@@ -2,7 +2,7 @@
 
 ## Status schema
 
-Schema aplikasi memiliki sembilan migration. Status penerapan pada MySQL lokal belum dapat diverifikasi: koneksi ke `127.0.0.1:3306` ditolak saat menjalankan `migrate:status` dan `migrate --pretend`. Jalankan `php artisan migrate:status`, lalu `php artisan migrate --force --no-interaction` setelah layanan database tersedia. Test suite memakai database test dan tidak membuktikan migration sudah diterapkan ke MySQL lokal.
+Schema aplikasi memiliki dua belas migration. Penerapan pada MySQL lokal sesi ini belum dapat diverifikasi karena koneksi ke `127.0.0.1:3306` ditolak saat menjalankan `migrate:status` dan `migrate --pretend`. Pengguna menyatakan sudah menguji migration MySQL, tetapi hasil dan environment target belum dikonfirmasi. Periksa `php artisan migrate:status` pada database tujuan sebelum menerapkan perubahan. Test suite memakai database test dan tidak membuktikan migration sudah diterapkan ke MySQL lokal.
 
 | Migration | Perubahan |
 |---|---|
@@ -15,6 +15,9 @@ Schema aplikasi memiliki sembilan migration. Status penerapan pada MySQL lokal b
 | 2026_11_24_044952_add_catalog_and_booking_fields | Jenis produk, detail kunjungan, e-ticket, kuota harian |
 | 2026_11_24_142352_add_discount_pricing_snapshots_to_tickets_and_payments | Konfigurasi diskon produk dan snapshot harga payment |
 | 2026_11_25_115406_create_promo_codes_table | Kode redeem satu kali dan snapshot kode pada payment |
+| 2026_11_26_111039_add_image_to_tickets_table | Path gambar tiket atau paket |
+| 2026_11_30_065124_create_financial_entries_table | Catatan pemasukan manual dan pengeluaran |
+| 2026_11_30_065125_create_venue_products_table | Inventaris barang yang dijual di lokasi |
 
 Migration katalog bersifat maju dan mempertahankan kolom lama. Produk lama yang `type`-nya masih `NULL` tidak muncul di katalog. Admin perlu menetapkan jenis produk sebelum mengaktifkannya.
 
@@ -53,6 +56,18 @@ Setiap pemesanan memiliki pemilik, produk, kode pendaftaran, tanggal, jumlah, to
 ### `payments`
 
 Tabel `payments` menyimpan percobaan pembayaran Midtrans, termasuk `order_id`, nominal `gross_amount`, status provider, Snap token/URL, dan `paid_at`. Snapshot harga menyimpan subtotal, jenis/nilai diskon, jumlah potongan, serta `promo_code` bila kode redeem digunakan. `promo_code_id` adalah relasi nullable untuk administrasi; `promo_code` mempertahankan teks kode pada riwayat jika kode dihapus. `order_id` dan `transaction_id` memiliki unique index. Foreign key tetap mengikuti migration dasar: penghapusan user atau registration menghapus payment terkait, sedangkan penghapusan ticket yang memiliki registration dibatasi.
+
+### `financial_entries`
+
+Menyimpan pemasukan non-Midtrans dan pengeluaran yang dicatat admin. Kolom `type` bernilai `income` atau `expense`; `category`, `amount`, dan `occurred_on` wajib diisi. `created_by` menyimpan admin pencatat dan menjadi null jika akun admin dihapus. Indeks tanggal dan jenis mendukung ringkasan periode.
+
+Pemasukan pembayaran tiket tidak disalin ke tabel ini. Halaman keuangan menghitungnya dari `payments` yang memiliki `paid_at`, yang hanya diisi setelah backend memverifikasi pembayaran. Dengan demikian payment pending tidak dihitung sebagai pemasukan. Pengeluaran dan pemasukan lain di luar Midtrans tetap dicatat manual oleh admin.
+
+### `venue_products`
+
+Mencatat barang yang tersedia di lokasi, terpisah dari tabel `tickets` yang berisi tiket umum dan paket sekolah. Setiap produk inventaris menyimpan nama, kategori, deskripsi opsional, satuan, jumlah stok, modal per unit, harga jual per unit, dan status aktif.
+
+Admin memperbarui jumlah stok secara manual. Inventaris belum terhubung ke kasir atau transaksi penjualan; penjualan barang lokasi tidak otomatis mengurangi stok maupun menambah pemasukan. Catat pemasukan penjualan tersebut secara manual di `financial_entries`.
 
 ## Manajemen Diskon dan Snapshot Pembayaran
 

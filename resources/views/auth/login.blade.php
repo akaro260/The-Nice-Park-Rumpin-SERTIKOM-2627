@@ -1,62 +1,123 @@
+
 <x-guest-layout title="Masuk | The Nice Park Rumpin">
-    <title>Login</title>
-    <h1 class="text-3xl font-semibold tracking-tight text-brand-forest">Masuk ke akun</h1>
-    <p class="mt-3 mb-8 leading-7 text-brand-secondary">Gunakan email dan kata sandi yang telah Anda daftarkan.</p>
+    <div class="mb-8">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-brand-leaf">
+            Welcome Back
+        </p>
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+        <h1 class="text-3xl font-bold tracking-tight text-brand-forest">
+            Masuk ke akun
+        </h1>
 
-    <form method="POST" action="{{ route('login') }}">
+        <p class="mt-2 text-sm leading-relaxed text-brand-muted">
+            Masuk untuk melanjutkan pemesanan tiket dan melihat aktivitas kunjungan Anda.
+        </p>
+    </div>
+
+    <x-auth-session-status
+        class="mb-5"
+        :status="session('status')"
+    />
+
+    <form method="POST" action="{{ route('login') }}" class="space-y-5">
         @csrf
 
-        <!-- Email Address -->
+        {{-- Email --}}
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required
-                autofocus autocomplete="username" />
+            <x-input-label
+                for="email"
+                value="Alamat Email"
+                class="mb-2 font-medium text-brand-charcoal"
+            />
+
+            <x-text-input
+                id="email"
+                class="block w-full rounded-lg border-brand-border px-4 py-3 focus:border-brand-leaf focus:ring-brand-leaf"
+                type="email"
+                name="email"
+                :value="old('email')"
+                required
+                autofocus
+                autocomplete="username"
+                placeholder="nama@email.com"
+            />
+
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" value="Kata sandi" />
+        {{-- Password --}}
+        <div>
+            <x-input-label
+                for="password"
+                value="Kata Sandi"
+                class="mb-2 font-medium text-brand-charcoal"
+            />
 
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required
-                autocomplete="current-password" />
+            <x-text-input
+                id="password"
+                class="block w-full rounded-lg border-brand-border px-4 py-3 focus:border-brand-leaf focus:ring-brand-leaf"
+                type="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                placeholder="Masukkan kata sandi"
+            />
 
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox"
-                    class="rounded border-brand-secondary text-brand-forest shadow-sm focus:ring-brand-forest"
-                    name="remember">
-                <span class="ms-2 text-sm text-brand-secondary ">Ingat saya</span>
-            </label>
-        </div>
+        {{-- Remember me --}}
+        <div class="flex items-center justify-between gap-3">
+            <label for="remember_me" class="flex items-center gap-2">
+                <input
+                    id="remember_me"
+                    type="checkbox"
+                    name="remember"
+                    class="rounded border-brand-border text-brand-forest shadow-sm focus:ring-brand-leaf"
+                >
 
-        <div class="flex items-center justify-end mt-4">
+                <span class="text-sm text-brand-muted">
+                    Ingat saya
+                </span>
+            </label>
 
             @if (Route::has('password.request'))
-                <a class="underline text-sm text-brand-secondary hover:text-brand-charcoal rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-forest"
-                    href="{{ route('password.request') }}">
-                    Lupa kata sandi?
+                <a
+                    href="{{ route('password.request') }}"
+                    class="text-sm font-medium text-brand-leaf hover:text-brand-forest"
+                >
+                    Lupa password?
                 </a>
             @endif
-
-            <x-primary-button class="ms-3 min-w-32">
-                Masuk
-            </x-primary-button>
-
         </div>
 
+        {{-- Submit --}}
+        <button
+            type="submit"
+            class="flex min-h-[52px] w-full items-center justify-center rounded-lg bg-brand-forest px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-leaf focus:outline-none focus:ring-2 focus:ring-brand-leaf focus:ring-offset-2"
+        >
+            Masuk ke Akun
+        </button>
     </form>
-    <div class="mt-8 border-t border-brand-border pt-6 text-center">
-        <p class="text-sm text-brand-secondary">Belum punya akun?</p>
-        <a href="{{ route('register') }}"
-            class="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-sm border border-brand-forest px-5 text-sm font-semibold text-brand-forest hover:bg-brand-cream">Daftar</a>
-    </div>
 
+    {{-- Register --}}
+    <div class="mt-8 border-t border-brand-border pt-6 text-center">
+        <p class="text-sm text-brand-muted">
+            Belum memiliki akun?
+
+            <a
+                href="{{ route('register') }}"
+                class="font-semibold text-brand-forest hover:text-brand-leaf"
+            >
+                Daftar sekarang
+            </a>
+        </p>
+
+        <a
+            href="{{ url('/') }}"
+            class="mt-5 inline-flex text-sm font-medium text-brand-muted transition-colors hover:text-brand-forest"
+        >
+            ← Kembali ke halaman utama
+        </a>
+    </div>
 </x-guest-layout>
