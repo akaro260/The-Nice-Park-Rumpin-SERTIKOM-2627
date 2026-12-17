@@ -55,7 +55,7 @@ Project menggunakan Pest. Jalankan pengujian hanya pada environment lokal/test d
 | TC-32 | Webhook | Capture dengan fraud challenge/deny | Tidak sukses |
 | TC-33 | Webhook | Expire, cancel, atau deny | Status sesuai; e-ticket tidak diterbitkan |
 | TC-34 | Webhook | Notifikasi yang sama dikirim ulang | Tidak membuat payment/kuota/e-ticket ganda |
-| TC-35 | Webhook | Status tidak jelas atau terlambat | Backend dapat meminta status terbaru ke Midtrans |
+| TC-35 | Webhook | Notifikasi valid diterima atau pelanggan memeriksa status transaksi | Backend meminta status order terbaru ke Midtrans; respons API menentukan status payment |
 | TC-36 | E-ticket | Payment sukses terverifikasi | Kode unik dan waktu terbit tersimpan satu kali |
 | TC-37 | E-ticket | Payment belum sukses | E-ticket tidak tersedia |
 | TC-38 | Akses | Customer membuka e-ticket user lain | Ditolak |
@@ -92,12 +92,25 @@ Project menggunakan Pest. Jalankan pengujian hanya pada environment lokal/test d
 | TC-69 | Ekspor keuangan | Admin mengekspor rentang tanggal ke Excel | Workbook berisi ringkasan, semua pembayaran terverifikasi, dan catatan manual yang sesuai filter |
 | TC-70 | Ekspor keuangan | Rentang tanggal terbalik atau pengguna tidak berwenang meminta ekspor | Validasi menolak rentang; tamu/customer tidak dapat mengunduh |
 | TC-71 | Ekspor keuangan | Kategori atau keterangan manual diawali karakter formula Excel | Nilai diekspor sebagai teks, bukan formula |
+| TC-72 | Payment status | Beberapa payment terhubung ke satu registration | Pemeriksaan memakai payment terbaru dan meminta status order ke Midtrans |
+| TC-73 | Webhook | `transaction_status` di payload berbeda dari status API Midtrans | Backend memakai status API setelah signature notification diverifikasi |
+| TC-74 | E-ticket QR | Pelanggan membuka e-ticket setelah pembayaran terverifikasi | QR lokal ditampilkan bersama kode teks cadangan |
+| TC-75 | Check-in | Admin mengonfirmasi e-ticket valid pada tanggal kunjungan | Seluruh pesanan ditandai check-in satu kali; GET tidak mengubah status dan pemindaian ulang tidak menggandakan check-in |
+| TC-76 | Check-in | Pembayaran belum terverifikasi, e-ticket belum terbit, atau tanggal tidak sesuai | Check-in ditolak dan status tetap tidak berubah |
+| TC-77 | Check-in | Tamu atau customer membuka halaman validasi / mengirim konfirmasi | Tamu diarahkan ke login; customer ditolak; data check-in tidak berubah |
+| TC-78 | Redeem preview | Pelanggan memeriksa kode pada tiket umum dengan jumlah lebih dari satu | Diskon dan total estimasi dihitung dari database, kode tidak direservasi, kode tidak tersedia ditolak, dan produk nonaktif tidak dapat diperiksa |
+| TC-79 | Redeem preview | Pemilik menguji kode pada paket sekolah yang disetujui | Diskon diterapkan sekali per pengajuan; pelanggan lain dan pengajuan yang belum disetujui ditolak |
+| TC-80 | Jadwal admin | Admin memilih hari ini, besok, atau minggu kalender berikutnya | Hanya pemesanan pada tanggal kunjungan yang dipilih ditampilkan; minggu depan mencakup Senin sampai Minggu dan status pembayaran terbaru terlihat |
+| TC-81 | Jadwal admin | Tamu/customer membuka halaman jadwal atau memilih periode tidak dikenal | Tamu diarahkan ke login, customer ditolak, dan periode tidak valid ditolak |
+| TC-82 | Produk | Admin menghapus produk yang memiliki pesanan | Produk dihapus dari katalog tanpa menghapus registration, kuota, atau gambar; relasi produk pada riwayat tetap tersedia |
+| TC-83 | Paket sekolah | Produk dihapus setelah pengajuan sekolah tercatat | Pengajuan dan checkout yang sudah disetujui tetap dapat diproses serta status pembayarannya dapat disinkronkan |
+| TC-84 | Jadwal admin | Admin memilih tanggal kunjungan spesifik atau format tanggal tidak valid | Hanya pesanan pada tanggal tersebut ditampilkan; tanggal pilihan mengesampingkan periode cepat dan format tidak valid ditolak |
 
 ## 4. Pengujian Midtrans
 
 - Gunakan akun, API key, dan endpoint Sandbox.
-- Snap.js Sandbox dan API Sandbox harus dipakai bersama.
-- Server Key dan Signature Secret Key tidak boleh masuk ke browser, log, screenshot, atau repository.
+- Aplikasi saat ini mengarahkan browser ke `redirect_url` dari Snap API; tidak memakai Snap.js di browser.
+- Server Key, Read Server Key, dan Signature Secret Key tidak boleh masuk ke browser, log, screenshot, atau repository.
 - Webhook lokal memerlukan endpoint HTTPS yang dapat dijangkau Midtrans, misalnya tunnel yang disetujui tim.
 - Uji pembayaran sukses, pending, gagal, expired, fraud challenge, serta notifikasi berulang.
 - Catat order ID dan status tanpa menyimpan secret.
@@ -111,7 +124,7 @@ Catat commit/build, environment (local/Sandbox), waktu, status, bukti non-rahasi
 
 | Rentang ID | Status terakhir | Catatan |
 |---|---|---|
-| TC-01 sampai TC-46 | Not Tested | Belum diverifikasi satu per satu terhadap matriks ini; beberapa alur tercakup secara tidak langsung oleh suite. |
+| TC-01 sampai TC-46 | Belum dipetakan per kasus | Beberapa alur dicakup oleh suite otomatis; status baris individual tidak diklaim tanpa pemetaan test yang spesifik. |
 | TC-47 sampai TC-54 | Pass (otomatis) | Dicakup oleh `tests/Feature/CatalogAndBookingTest.php`: CRUD diskon, validasi, periode, katalog, checkout, dan snapshot. |
 | TC-55 | Not Tested | Belum ada skenario khusus nominal webhook yang berbeda untuk payment diskon. |
 | TC-56 | Pass (otomatis) | Skenario payment sekolah kedaluwarsa lalu checkout ulang dengan harga terbaru di `tests/Feature/CatalogAndBookingTest.php`. |
@@ -119,10 +132,13 @@ Catat commit/build, environment (local/Sandbox), waktu, status, bukti non-rahasi
 | TC-58 sampai TC-63 | Pass (otomatis) | Dicakup oleh `tests/Feature/CatalogAndBookingTest.php`: akses admin, normalisasi dan validasi termasuk konfigurasi rusak, penerapan untuk tiket umum/sekolah, reservasi, konsumsi setelah settlement, dan pelepasan setelah expire. |
 | TC-64 sampai TC-68 | Pass (otomatis) | Dicakup oleh `tests/Feature/AdminFinanceInventoryTest.php`: perhitungan pemasukan terverifikasi, CRUD catatan manual, validasi inventaris, perlindungan stok saat hapus, dan otorisasi admin. |
 | TC-69 sampai TC-71 | Pass (otomatis) | `tests/Feature/AdminFinanceInventoryTest.php` memeriksa isi workbook, filter tanggal, akses admin, validasi rentang, serta escaping teks yang bisa dianggap formula. |
+| TC-72 sampai TC-73 | Pass (otomatis) | `tests/Feature/CatalogAndBookingTest.php` memeriksa pilihan payment terbaru dan memastikan status notifikasi tidak menggantikan hasil pemeriksaan API Midtrans. |
+| TC-74 sampai TC-77 | Pass (otomatis) | `tests/Feature/AdminTicketCheckInTest.php` mencakup QR e-ticket, check-in pesanan multi-tiket, GET tanpa mutasi, duplikasi, pembayaran/tanggal/e-ticket tidak valid, serta pembatasan akses admin. |
+| TC-78 sampai TC-84 | Pass (otomatis) | Dicakup oleh `tests/Feature/CatalogAndBookingTest.php` dan `tests/Feature/AdminBookingScheduleTest.php`: preview harga server-side tanpa reservasi, kepemilikan paket sekolah, filter jadwal periode dan tanggal pilihan, validasi tanggal, akses admin, serta soft delete yang mempertahankan riwayat dan alur sekolah yang sudah disetujui. |
 
-**Bukti eksekusi terbaru:** `php artisan test --compact tests\Feature\AdminFinanceInventoryTest.php` lulus dengan 5 test dan 67 assertion. Full suite menghasilkan 50 test lulus dan 4 gagal dari 54 test, dengan 387 assertion. Kegagalan terkait ekspektasi teks lama pada halaman detail/katalog, empty state welcome, serta judul dan copy halaman login/register. `npm run build` lulus pada verifikasi sebelumnya. `php artisan migrate:status` dan `php artisan migrate --pretend --no-interaction` dari sesi ini belum dapat dijalankan karena koneksi MySQL lokal pada `127.0.0.1:3306` ditolak.
+**Bukti eksekusi terbaru:** `php artisan test --compact` pada 2 Desember 2026 lulus dengan 68 test dan 583 assertion; `npm run build` juga berhasil. Pengujian Midtrans memakai mock dan tidak menguji koneksi Sandbox langsung. Migration soft delete produk belum diverifikasi pada database tujuan dan harus diterapkan sebelum fitur hapus dipakai di sana.
 
-Pengguna mengonfirmasi sudah melakukan pengujian manual pada UI browser, migration MySQL, dan Midtrans Sandbox. Hasil masing-masing belum dikonfirmasi, jadi dokumentasi ini mencatat pengujian tersebut sebagai sudah dilakukan, bukan sebagai lulus. Jangan anggap hasil Midtrans Sandbox lulus tanpa konfirmasi atau bukti hasil.
+Pengguna sebelumnya melaporkan pengujian manual pada UI browser, migration MySQL, dan Midtrans Sandbox. Hasilnya belum dikonfirmasi, jadi dokumentasi ini tidak mencatatnya sebagai lulus.
 
 ## 6. Kriteria Penerimaan
 

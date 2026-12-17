@@ -250,7 +250,6 @@ it('lets admins manage venue inventory and protects items with remaining stock f
         ->post(route('admin.inventory.store'), [
             'name' => 'Produk inventaris test',
             'category' => 'Minuman',
-            'description' => 'Barang yang dijual di lokasi.',
             'unit' => 'botol',
             'stock_quantity' => 12,
             'cost_price' => 5000,
@@ -267,6 +266,17 @@ it('lets admins manage venue inventory and protects items with remaining stock f
         ->assertSeeText('12 botol')
         ->assertSeeText('Rp 8.000')
         ->assertDontSeeText('Hapus');
+
+    $this->get(route('admin.inventory.edit', $product))
+        ->assertOk()
+        ->assertSee('value="5000"', false)
+        ->assertSee('value="8000"', false)
+        ->assertDontSee('value="5000.00"', false);
+
+    $this->assertDatabaseHas('venue_products', [
+        'id' => $product->id,
+        'description' => null,
+    ]);
 
     $this->delete(route('admin.inventory.destroy', $product))
         ->assertRedirect(route('admin.inventory.index'))

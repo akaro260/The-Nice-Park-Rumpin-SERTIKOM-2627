@@ -1,15 +1,18 @@
 <?php
 
+use App\Http\Controllers\Admin\BookingScheduleController;
 use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\FinancialEntryController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\SchoolApplicationController;
+use App\Http\Controllers\Admin\TicketCheckInController;
 use App\Http\Controllers\Admin\VenueProductController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PromoCodePreviewController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +21,9 @@ Route::get('/produk/{ticket}', [CatalogController::class, 'show'])->name('catalo
 Route::post('/produk/{ticket}/booking', [BookingController::class, 'store'])
     ->middleware(['auth', 'customer', 'throttle:promo-redemption'])
     ->name('bookings.store');
+Route::post('/produk/{ticket}/redeem-code/preview', [PromoCodePreviewController::class, 'general'])
+    ->middleware(['auth', 'customer', 'throttle:promo-redemption'])
+    ->name('promo-codes.preview.general');
 
 Route::post('/midtrans/notifications', [PaymentController::class, 'notification'])
     ->name('midtrans.notifications');
@@ -29,7 +35,7 @@ Route::middleware('auth')->get('/dashboard', function (Request $request) {
 
     $registrations = $request->user()
         ->registrations()
-        ->with(['ticket', 'payments' => fn($query) => $query->latest()])
+        ->with(['ticket', 'payments' => fn ($query) => $query->latest()])
         ->latest()
         ->paginate(10);
 
@@ -40,7 +46,13 @@ Route::middleware(['auth', 'admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('/check-in/{registration:e_ticket_code}', [TicketCheckInController::class, 'show'])
+            ->name('check-in.show');
+        Route::post('/check-in/{registration:e_ticket_code}', [TicketCheckInController::class, 'store'])
+            ->name('check-in.store');
         Route::resource('products', ProductController::class)->except('show');
+        Route::get('/bookings', [BookingScheduleController::class, 'index'])
+            ->name('bookings.index');
         Route::get('/finance', [FinanceController::class, 'index'])
             ->name('finance.index');
         Route::get('/finance/export', [FinanceController::class, 'export'])
@@ -69,9 +81,16 @@ Route::middleware(['auth', 'admin'])
     });
 
 Route::middleware(['auth', 'customer'])->group(function () {
+    Route::get('/payment/finish', [PaymentController::class, 'finish'])
+        ->name('payments.finish');
+
     Route::post('/pesanan/{registration}/checkout', [PaymentController::class, 'checkout'])
         ->middleware('throttle:promo-redemption')
         ->name('payments.checkout');
+    Route::post('/pesanan/{registration}/redeem-code/preview', [PromoCodePreviewController::class, 'school'])
+        ->middleware('throttle:promo-redemption')
+        ->name('promo-codes.preview.school');
+
     Route::post('/pesanan/{registration}/status', [PaymentController::class, 'checkStatus'])
         ->name('payments.status');
 });
@@ -82,4 +101,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

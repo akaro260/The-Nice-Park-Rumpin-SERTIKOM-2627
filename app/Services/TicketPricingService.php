@@ -94,7 +94,7 @@ class TicketPricingService
             if ($today >= $startsOn && $today <= $endsOn) {
                 $unitAmount = $discountedUnitAmount;
                 $discountType = $type;
-                $discountValue = $value;
+                $discountValue = (string) $value;
             }
         }
 
@@ -122,7 +122,7 @@ class TicketPricingService
     private function discountedUnitAmount(
         int $normalAmount,
         string $type,
-        string $value,
+        int|string $value,
         ?string $validationField = null,
     ): int {
         $valueAsNumber = (float) $value;

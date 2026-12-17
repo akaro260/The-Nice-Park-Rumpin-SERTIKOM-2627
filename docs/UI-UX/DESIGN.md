@@ -62,7 +62,7 @@ Header memuat identitas, katalog, informasi kunjungan, dan aksi akun. Hero memak
 - Daftar pesanan dengan kode, tanggal kunjungan, jumlah, total, dan status.
 - Detail memisahkan status registration dari status payment.
 - Aksi pembayaran hanya muncul jika pesanan memenuhi syarat dan transaksi masih berlaku.
-- E-ticket menunjukkan kode, produk, tanggal kunjungan, serta jumlah tiket/peserta setelah verifikasi.
+- E-ticket menunjukkan kode, produk, tanggal kunjungan, serta jumlah tiket/peserta setelah verifikasi. Satu QR mewakili seluruh pesanan; kode teks tetap tersedia sebagai cadangan.
 
 ### Area admin
 
@@ -70,6 +70,7 @@ Header memuat identitas, katalog, informasi kunjungan, dan aksi akun. Hero memak
 - Pengelolaan tiket umum dan paket sekolah.
 - Daftar pengajuan dengan aksi setujui/tolak dan alasan penolakan.
 - Daftar pesanan dan pembayaran dengan filter status.
+- Halaman validasi QR yang menampilkan detail pesanan, status pembayaran/tanggal, serta hasil check-in dengan pesan tekstual.
 
 ## 5. Komponen dan Keadaan
 
@@ -96,7 +97,7 @@ Komponen konsisten meliputi navigasi, tombol, input berlabel, kartu produk, tabe
 
 Gerak hanya memberi umpan balik singkat, misalnya membuka menu atau menampilkan validasi. Hindari animasi yang menghalangi tugas, berjalan terus, atau mengabaikan preferensi pengurangan gerak.
 
-Gunakan foto lokasi yang tersedia dan berizin. Sebelum foto tersedia, tampilkan placeholder yang jelas dan jangan menyamarkannya sebagai foto asli. Simpan foto produk di Laravel Storage setelah field unggah dan path gambar ditambahkan. Jangan membuat testimoni, statistik, fasilitas, atau klaim seolah-olah fakta. Gradient, pola, bayangan besar, ikon, dan badge digunakan hanya jika membantu hierarki atau fungsi.
+Gunakan foto lokasi yang tersedia dan berizin. Hero memakai file statis `Hero.webp` dari public Storage. Admin dapat mengunggah foto produk melalui formulir produk; file disimpan pada disk `public` di folder `tickets`. Jika gambar belum tersedia, tampilkan placeholder dan jangan menyamarkannya sebagai foto asli. Jangan membuat testimoni, statistik, fasilitas, atau klaim seolah-olah fakta. Gradient, pola, bayangan besar, ikon, dan badge digunakan hanya jika membantu hierarki atau fungsi.
 
 ## 8. Prinsip Anti-Slop
 

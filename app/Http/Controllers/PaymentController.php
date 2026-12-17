@@ -53,8 +53,8 @@ class PaymentController extends Controller
         return to_route('dashboard')->with(
             $registration->status === 'confirmed' ? 'success' : 'info',
             $registration->status === 'confirmed'
-                ? 'Pembayaran berhasil diverifikasi.'
-                : 'Pembayaran masih menunggu penyelesaian.',
+            ? 'Pembayaran berhasil diverifikasi.'
+            : 'Pembayaran masih menunggu penyelesaian.',
         );
     }
 
@@ -73,10 +73,23 @@ class PaymentController extends Controller
             'status_code' => ['required', 'string', 'size:3'],
             'gross_amount' => ['required', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
             'signature_key' => ['required', 'string', 'size:128'],
+            'transaction_status' => ['required', 'string', 'max:30'],
+            'transaction_id' => ['nullable', 'string', 'max:100'],
+            'payment_type' => ['nullable', 'string', 'max:50'],
+            'fraud_status' => ['nullable', 'string', 'max:30'],
         ]);
 
         $checkoutService->syncNotification($notification);
 
         return response()->json(['received' => true]);
+    }
+
+    public function finish(Request $request): RedirectResponse
+    {
+        return to_route('dashboard')
+            ->with(
+                'info',
+                'Kamu sudah kembali dari halaman pembayaran. Status pembayaran sedang diproses.',
+            );
     }
 }

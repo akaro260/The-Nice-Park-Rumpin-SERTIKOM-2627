@@ -1,5 +1,5 @@
 
-<x-app-layout>
+<x-admin-layout title="Keuangan">
     <x-slot name="header">
         <div class="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-12 ">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -28,7 +28,7 @@
         </div>
     </x-slot>
 
-    <div class="mx-auto max-w-7xl space-y-8 px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
+    <div class=" max-w-7xl space-y-8 px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
 
         {{-- NOTIFIKASI --}}
         @if (session('success'))
@@ -666,4 +666,4 @@
         </div>
 
     </div>
-</x-app-layout>
+</x-admin-layout>

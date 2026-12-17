@@ -1,5 +1,5 @@
 
-<x-app-layout>
+<x-admin-layout :title="$product->exists ? 'Ubah produk lokasi' : 'Tambah produk lokasi'">
     <x-slot name="header">
         <div class="mx-auto max-w-3xl px-5 py-8 sm:px-8">
             <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand-leaf">
@@ -25,7 +25,7 @@
         </div>
     </x-slot>
 
-    <div class="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
+    <div class="max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
 
         @if ($errors->any())
             <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800" role="alert">
@@ -180,7 +180,7 @@
                         id="cost_price"
                         name="cost_price"
                         type="number"
-                        value="{{ old('cost_price', $product->cost_price) }}"
+                        value="{{ old('cost_price', $product->exists ? (int) $product->cost_price : '') }}"
                         min="0"
                         max="9999999999"
                         step="1"
@@ -202,7 +202,7 @@
                         id="selling_price"
                         name="selling_price"
                         type="number"
-                        value="{{ old('selling_price', $product->selling_price) }}"
+                        value="{{ old('selling_price', $product->exists ? (int) $product->selling_price : '') }}"
                         min="0"
                         max="9999999999"
                         step="1"
@@ -274,4 +274,4 @@
             </div>
         </form>
     </div>
-</x-app-layout>
+</x-admin-layout>

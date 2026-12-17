@@ -13,11 +13,9 @@
 
 ## 1. Latar Belakang
 
-The Nice Park Rumpin melayani pengunjung umum dan rombongan sekolah. Informasi harga, ketersediaan tiket, pengajuan paket, dan pembayaran masih membutuhkan komunikasi dengan petugas. Proyek ini merencanakan aplikasi web yang menampilkan katalog, mencatat pemesanan, mengelola persetujuan rombongan, memproses pembayaran online, dan menyediakan e-ticket setelah pembayaran terverifikasi.
+The Nice Park Rumpin melayani pengunjung umum dan rombongan sekolah. Aplikasi web ini menyediakan katalog berbasis database, pemesanan, persetujuan paket sekolah, pembayaran Midtrans, dan e-ticket setelah pembayaran diverifikasi. Dashboard admin juga mengelola diskon, kode redeem, keuangan, dan inventaris lokasi.
 
-Dokumen ini menjelaskan kebutuhan produk, bukan menyatakan semua fitur sudah tersedia. Baseline saat dokumentasi disusun masih berupa kerangka Laravel dengan autentikasi Breeze, halaman welcome/dashboard, serta profil pengguna. Katalog, pemesanan, admin, e-ticket, dan webhook masih menjadi pekerjaan backlog.
-
-PRD ini menjadi sumber utama kebutuhan produk. Backlog, rencana sprint, desain, testing, dan dokumentasi teknis harus diturunkan dari PRD. DATABASE.md mencatat schema yang benar-benar ada secara terpisah dari perubahan yang dibutuhkan untuk memenuhi PRD.
+Dokumen ini mencatat kebutuhan produk. Implementasi dan hasil verifikasi terkini dicatat terpisah pada README.md dan dokumen teknis, database, serta testing. Schema aktual dicatat di DATABASE.md.
 
 ## 2. Masalah Pengguna
 
@@ -37,6 +35,7 @@ PRD ini menjadi sumber utama kebutuhan produk. Backlog, rencana sprint, desain, 
 | Pembayaran online | Backend membuat transaksi melalui Midtrans Snap Sandbox |
 | Verifikasi transaksi | Webhook server memvalidasi notifikasi dan pemrosesan bersifat idempoten |
 | Bukti kunjungan | E-ticket hanya tersedia setelah pembayaran terverifikasi berhasil |
+| Check-in | Admin dapat memvalidasi QR e-ticket dan menandai satu pesanan check-in satu kali |
 | Dukungan operasional | Admin mengelola produk dan memantau pesanan serta pembayaran |
 
 Kriteria tersebut harus dibuktikan dengan pengujian, bukan diasumsikan dari dokumentasi.
@@ -64,7 +63,10 @@ Login diwajibkan untuk membuat pesanan dan membuka data privat. Setiap akses pel
 - Pembayaran Midtrans Snap Sandbox.
 - Penerimaan dan verifikasi webhook server-side.
 - Riwayat pesanan, status pembayaran, dan e-ticket.
+- QR e-ticket dan check-in server-side oleh admin.
 - CRUD tiket umum dan paket sekolah oleh admin.
+- Pengaturan diskon produk dan kode redeem.
+- Pencatatan pemasukan/pengeluaran, ekspor laporan Excel, dan pengelolaan inventaris lokasi.
 - Pengujian validasi, otorisasi, alur transaksi, dan tampilan responsif.
 
 ### Di luar cakupan
@@ -88,6 +90,7 @@ Login diwajibkan untuk membuat pesanan dan membuka data privat. Setiap akses pel
 6. Pelanggan menyelesaikan pembayaran melalui Snap.
 7. Backend menerima webhook, memvalidasi autentisitas, order, nominal, dan status.
 8. Setelah berhasil diverifikasi, sistem mengonfirmasi registration dan membuat e-ticket.
+9. Pada tanggal kunjungan, admin memindai QR satu kali untuk memvalidasi dan menandai seluruh pesanan check-in.
 
 ### Pengajuan paket sekolah
 
@@ -119,9 +122,9 @@ Login diwajibkan untuk membuat pesanan dan membuka data privat. Setiap akses pel
 
 **Pelanggan:** mendaftar/login/logout; melihat, mencari, dan memfilter katalog; melihat harga dan ketentuan; memesan tiket umum atau mengajukan paket sekolah; memantau status; membayar atau melanjutkan pembayaran yang masih berlaku; melihat riwayat, detail, dan e-ticket.
 
-**Admin:** mengelola produk dan kuota; meninjau pengajuan sekolah; menyetujui atau menolak dengan alasan; memantau pembayaran dan pesanan; memfilter status.
+**Admin:** mengelola produk dan kuota; meninjau pengajuan sekolah; menyetujui atau menolak dengan alasan; memantau pembayaran dan pesanan; memfilter status; memvalidasi QR dan mencatat check-in.
 
-**Sistem:** memvalidasi input; menghitung nominal dari database; menjaga kuota dan konsistensi transaksi; memverifikasi webhook secara idempoten; menerapkan role dan ownership; menghindari query N+1; menyediakan seeder development untuk akun dan data uji tanpa credential produksi.
+**Sistem:** memvalidasi input; menghitung nominal dari database; menjaga kuota dan konsistensi transaksi; memverifikasi webhook secara idempoten; menerapkan role dan ownership; menghindari query N+1; mencegah check-in ganda; menyediakan seeder development untuk akun dan data uji tanpa credential produksi.
 
 ## 9. Kebutuhan Nonfungsional
 
@@ -136,12 +139,13 @@ Login diwajibkan untuk membuat pesanan dan membuka data privat. Setiap akses pel
 ## 10. Dependensi dan Risiko
 
 - Client perlu menetapkan kebijakan harga, kuota, tanggal kunjungan, pembatalan, dan refund.
-- Katalog sekolah membutuhkan klasifikasi jenis produk dan field rombongan.
-- Migration saat ini belum menyimpan semua data untuk tanggal kunjungan, alur sekolah, dan e-ticket; rincian ada di DATABASE.md.
-- Integrasi Sandbox memerlukan Server Key, Client Key, dan Signature Secret Key. Kunci berasal dari dashboard Midtrans dan tidak boleh dicantumkan di dokumentasi atau repository.
+- Migration katalog saat ini menyediakan jenis produk, data kunjungan/sekolah, kuota harian, dan e-ticket; periksa DATABASE.md sebelum mengubah schema atau menerapkannya pada environment baru.
+- Integrasi Sandbox memakai Server Key untuk membuat transaksi, Read Server Key untuk memeriksa status order, serta Signature Secret Key untuk memverifikasi notifikasi. Kunci berasal dari dashboard Midtrans dan tidak boleh dicantumkan di dokumentasi atau repository.
 - Webhook lokal memerlukan URL HTTPS yang dapat dijangkau Midtrans.
 
 ## 11. Kriteria Penerimaan Produk
 
 Pengajuan penerimaan dilakukan setelah PBI prioritas tinggi diuji; pelanggan tidak dapat mengakses data pengguna lain; harga dihitung server-side; paket sekolah mengikuti persetujuan; webhook valid dan aman terhadap pengiriman ulang; status cocok dengan hasil Midtrans; e-ticket tidak terbit untuk transaksi pending/gagal; dan hasil uji dicatat pada TESTING.md.
+
+Eksekusi suite otomatis terakhir pada 2 Desember 2026 lulus dengan 63 test dan 506 assertion. Hasil ini tidak menggantikan pemeriksaan manual pada Midtrans Sandbox atau database MySQL tujuan; statusnya dicatat di TESTING.md.
 

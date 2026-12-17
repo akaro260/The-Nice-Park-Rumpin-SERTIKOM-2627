@@ -4,30 +4,37 @@ namespace App\Services;
 
 use App\Models\Payment;
 use App\Models\PromoCode;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
 class PromoCodeService
 {
-    public function lockForCheckout(string $code): PromoCode
+    public function previewAvailable(string $code): PromoCode
     {
-        $promoCode = PromoCode::query()
-            ->where('code', mb_strtoupper(trim($code)))
-            ->lockForUpdate()
-            ->first();
-
-        if (
-            ! $promoCode ||
-            ! $promoCode->is_active ||
-            $promoCode->redeemed_at ||
-            $promoCode->reserved_payment_id
-        ) {
-            throw ValidationException::withMessages([
+        return $this->availableCodeQuery($code)->first()
+            ?? throw ValidationException::withMessages([
                 'redeem_code' => 'Kode redeem tidak tersedia. Periksa kode atau gunakan kode lain.',
             ]);
-        }
+    }
 
-        return $promoCode;
+    public function lockForCheckout(string $code): PromoCode
+    {
+        return $this->availableCodeQuery($code)
+            ->lockForUpdate()
+            ->first()
+            ?? throw ValidationException::withMessages([
+                'redeem_code' => 'Kode redeem tidak tersedia. Periksa kode atau gunakan kode lain.',
+            ]);
+    }
+
+    private function availableCodeQuery(string $code): Builder
+    {
+        return PromoCode::query()
+            ->where('code', mb_strtoupper(trim($code)))
+            ->where('is_active', true)
+            ->whereNull('redeemed_at')
+            ->whereNull('reserved_payment_id');
     }
 
     public function reserveForPayment(PromoCode $promoCode, Payment $payment): void

@@ -116,7 +116,7 @@ Contoh: pelanggan membayar saat harga normal Rp100.000 dan harga promo Rp90.000.
 
 Untuk paket sekolah, pengajuan dibuat sebelum pembayaran dan menunggu persetujuan admin. Harga promo dinilai saat checkout setelah persetujuan. Jika payment masih pending dan dipakai kembali, aplikasi mengembalikan payment yang sama. Percobaan payment baru menghitung ulang ketika alur mengizinkan checkout baru.
 
-Webhook Midtrans diverifikasi di server. Aplikasi mencocokkan order ID serta nominal dari status Midtrans dengan payment lokal sebelum mengonfirmasi pesanan.
+Webhook Midtrans diverifikasi di server. Setelah signature lolos, aplikasi meminta status order terbaru ke API Midtrans dan mencocokkan order ID serta nominal respons dengan payment lokal sebelum mengonfirmasi pesanan. `transaction_status` di payload notifikasi bukan sumber status akhir. Tombol periksa status pelanggan juga memakai API Midtrans untuk payment terbaru.
 
 ## 6. Cara kerja kode redeem
 
@@ -142,7 +142,7 @@ Perintah untuk menjalankan pengujian katalog dan pemesanan:
 php artisan test --compact tests\Feature\CatalogAndBookingTest.php
 ```
 
-Jalankan pengujian di environment test, bukan pada database produksi.
+Suite lengkap terakhir lulus 63 test dan 506 assertion pada 2 Desember 2026. Jalankan pengujian di environment test, bukan pada database produksi. Detail kasus dan batas verifikasi Midtrans live ada di [`TESTING.md`](../TESTING.md).
 
 ## 8. Ringkasan yang perlu diingat
 

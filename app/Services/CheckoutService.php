@@ -7,6 +7,7 @@ use App\Models\PromoCode;
 use App\Models\Registration;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -97,6 +98,7 @@ class CheckoutService
             abort_unless($registration->user_id === $user->id, 403);
 
             $ticket = Ticket::query()
+                ->withTrashed()
                 ->lockForUpdate()
                 ->findOrFail($registration->ticket_id);
 
@@ -149,6 +151,7 @@ class CheckoutService
         }
 
         $status = $this->midtrans->transactionStatus($orderId);
+
         $this->applyTransactionStatus($orderId, $status);
     }
 
@@ -156,7 +159,15 @@ class CheckoutService
     {
         abort_unless($registration->user_id === $user->id, 403);
 
-        $payment = $registration->payments()->latest()->firstOrFail();
+        $registration->load([
+            'payments' => fn ($query) => $query->latest()->limit(1),
+        ]);
+        $payment = $registration->payments->first();
+
+        if (! $payment) {
+            throw (new ModelNotFoundException)->setModel(Payment::class);
+        }
+
         $status = $this->midtrans->transactionStatus($payment->order_id);
 
         $this->applyTransactionStatus($payment->order_id, $status);
@@ -204,10 +215,17 @@ class CheckoutService
                     'order_id' => $orderId,
                     'gross_amount' => $pricing['gross_amount'],
                 ],
+
+                // Redirect setelah pembayaran selesai
+                'callbacks' => [
+                    'finish' => route('payments.finish'),
+                ],
+
                 'customer_details' => [
                     'first_name' => $user->name,
                     'email' => $user->email,
                 ],
+
                 'item_details' => [
                     [
                         'id' => (string) $ticket->id,
@@ -295,6 +313,7 @@ class CheckoutService
                 ->lockForUpdate()
                 ->findOrFail($payment->registration_id);
             $ticket = Ticket::query()
+                ->withTrashed()
                 ->lockForUpdate()
                 ->findOrFail($registration->ticket_id);
 

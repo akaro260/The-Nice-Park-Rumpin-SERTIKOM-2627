@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-guest-layout title="Atur Ulang Kata Sandi | The Nice Park Rumpin">
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 

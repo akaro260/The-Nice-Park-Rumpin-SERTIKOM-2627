@@ -6,6 +6,7 @@ use App\Models\Registration;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\MidtransGateway;
+use App\Services\TicketPricingService;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 
@@ -48,6 +49,22 @@ function createPromoCodeForTest(array $overrides = []): PromoCode
     ], $overrides));
 }
 
+it('calculates product discounts from integer ticket attributes', function (): void {
+    $ticket = createCatalogProductForTest([
+        'discount_type' => 'fixed',
+        'discount_value' => 10000,
+        'discount_starts_on' => today()->toDateString(),
+        'discount_ends_on' => today()->toDateString(),
+        'discount_is_active' => true,
+    ]);
+
+    $quote = (new TicketPricingService)->quote($ticket);
+
+    expect($ticket->discount_value)->toBe(10000)
+        ->and($quote['unit_amount'])->toBe(65000)
+        ->and($quote['discount_value'])->toBe('10000');
+});
+
 it('allows admins to manage products and keeps customers out of the admin catalog', function () {
     $customer = createCustomerForCatalogTest();
     $this->actingAs($customer)
@@ -78,6 +95,12 @@ it('allows admins to manage products and keeps customers out of the admin catalo
         'is_active' => true,
     ]);
 
+    $this->get(route('admin.products.edit', $product))
+        ->assertOk()
+        ->assertSee('id="price"', false)
+        ->assertSee('value="250000"', false)
+        ->assertDontSee('value="250000.00"', false);
+
     $this->patch(route('admin.products.update', $product), [
         'name' => 'Paket Sekolah Baru',
         'type' => 'school',
@@ -105,7 +128,11 @@ it('allows admins to manage products and keeps customers out of the admin catalo
 
     $this->get(route('admin.products.edit', $product))
         ->assertOk()
-        ->assertSeeText('Diskon');
+        ->assertSeeText('Diskon')
+        ->assertSee('id="discount_value"', false)
+        ->assertSee('value="10"', false)
+        ->assertDontSee('value="10.00"', false)
+        ->assertSeeText('Untuk nominal, isi jumlah Rupiah utuh tanpa titik atau koma.');
     $this->get(route('admin.products.index'))
         ->assertOk()
         ->assertSeeText('10%');
@@ -188,7 +215,7 @@ it('allows admins to create one-time redeem codes and blocks customers from code
     expect($promoCode->fresh()->is_active)->toBeFalse();
 });
 
-it('prevents deletion of products with booking history', function () {
+it('soft deletes products with booking history while keeping order records', function () {
     $admin = createAdminForCatalogTest();
     $unusedProduct = createCatalogProductForTest(['name' => 'Produk Belum Terjual']);
     $product = createCatalogProductForTest();
@@ -203,18 +230,113 @@ it('prevents deletion of products with booking history', function () {
     ]);
 
     $this->actingAs($admin)
-        ->delete(route('admin.products.destroy', $product))
-        ->assertRedirect(route('admin.products.index'))
-        ->assertSessionHas('error');
+        ->get(route('admin.products.index'))
+        ->assertOk()
+        ->assertSeeText('Hapus')
+        ->assertDontSeeText('Memiliki riwayat');
 
-    $this->assertDatabaseHas('tickets', ['id' => $product->id]);
-    $this->assertDatabaseHas('registrations', ['id' => $registration->id]);
+    $this->delete(route('admin.products.destroy', $product))
+        ->assertRedirect(route('admin.products.index'))
+        ->assertSessionHas('success', 'Produk dihapus dari katalog. Riwayat pesanan tetap tersimpan.');
+
+    $this->assertSoftDeleted('tickets', ['id' => $product->id]);
+    $this->assertModelExists($registration);
+    expect($registration->fresh()->ticket->name)->toBe($product->name);
+
+    $this->get(route('catalog.show', $product))->assertNotFound();
 
     $this->delete(route('admin.products.destroy', $unusedProduct))
         ->assertRedirect(route('admin.products.index'))
         ->assertSessionHas('success');
 
-    $this->assertDatabaseMissing('tickets', ['id' => $unusedProduct->id]);
+    $this->assertSoftDeleted('tickets', ['id' => $unusedProduct->id]);
+    $this->assertModelExists($unusedProduct->fresh());
+});
+
+it('keeps existing school applications and payment processing available after product deletion', function () {
+    $customer = createCustomerForCatalogTest();
+    $admin = createAdminForCatalogTest();
+    $package = createCatalogProductForTest([
+        'name' => 'Paket Sekolah Diarsipkan',
+        'type' => 'school',
+        'price' => 250000,
+    ]);
+    $registration = Registration::query()->create([
+        'user_id' => $customer->id,
+        'ticket_id' => $package->id,
+        'registration_code' => 'TNR-SOFT-DELETE-SCHOOL',
+        'visit_date' => today()->addDays(2)->toDateString(),
+        'quantity' => 25,
+        'total_price' => 250000,
+        'status' => 'pending_approval',
+        'school_name' => 'SMP Rumpin',
+        'contact_person' => 'Ayu',
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('admin.products.destroy', $package))
+        ->assertRedirect(route('admin.products.index'))
+        ->assertSessionHas('success');
+
+    $this->assertSoftDeleted('tickets', ['id' => $package->id]);
+    $this->assertModelExists($registration);
+    expect($registration->fresh()->ticket->name)->toBe($package->name);
+
+    $this->get(route('admin.products.index'))
+        ->assertOk()
+        ->assertDontSeeText($package->name);
+    $this->get(route('admin.applications.index'))
+        ->assertOk()
+        ->assertSeeText('SMP Rumpin')
+        ->assertSeeText($package->name);
+
+    $this->patch(route('admin.applications.approve', $registration))
+        ->assertRedirect(route('admin.applications.index'));
+
+    $this->mock(MidtransGateway::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('createSnapTransaction')
+            ->once()
+            ->with(Mockery::on(fn (array $parameters): bool => $parameters['transaction_details']['gross_amount'] === 250000))
+            ->andReturn((object) [
+                'token' => 'soft-delete-school-token',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v1/transactions/soft-delete-school',
+            ]);
+    });
+
+    $this->actingAs($customer)
+        ->post(route('payments.checkout', $registration))
+        ->assertRedirect('https://app.sandbox.midtrans.com/snap/v1/transactions/soft-delete-school');
+
+    $payment = Payment::query()->firstOrFail();
+    expect($payment->gross_amount)->toBe('250000.00');
+    $this->assertDatabaseHas('registrations', [
+        'id' => $registration->id,
+        'status' => 'awaiting_payment',
+    ]);
+
+    config(['services.midtrans.signature_key' => 'test-signature-secret']);
+    $this->mock(MidtransGateway::class, function (MockInterface $mock) use ($payment): void {
+        $mock->shouldReceive('verifyNotificationSignature')->once()->andReturnTrue();
+        $mock->shouldReceive('transactionStatus')
+            ->once()
+            ->with($payment->order_id)
+            ->andReturn((object) [
+                'order_id' => $payment->order_id,
+                'gross_amount' => '250000.00',
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+            ]);
+    });
+
+    $this->postJson(route('midtrans.notifications'), [
+        'order_id' => $payment->order_id,
+        'status_code' => '200',
+        'gross_amount' => '250000.00',
+        'transaction_status' => 'settlement',
+        'signature_key' => str_repeat('a', 128),
+    ])->assertOk();
+
+    expect($registration->fresh()->status)->toBe('confirmed');
 });
 
 it('shows only active products and refuses inactive product details', function () {
@@ -228,15 +350,15 @@ it('shows only active products and refuses inactive product details', function (
         ->assertOk()
         ->assertSeeText('Tiket Kunjungan')
         ->assertSeeText('Rp 75.000')
-        ->assertSeeText('Tempat foto produk. Foto belum tersedia.');
+        ->assertSeeText('Foto produk belum tersedia');
 
     $this->get(route('catalog.show', $inactiveTicket))
         ->assertNotFound();
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertSeeText('Rencanakan kunjunganmu.')
-        ->assertSeeText('Foto tiket belum tersedia')
+        ->assertSeeText('Saatnya berpetualang dan menciptakan cerita.')
+        ->assertSeeText('Gambar belum tersedia')
         ->assertSeeText('Tiket Kunjungan')
         ->assertDontSeeText('Tiket Nonaktif');
 
@@ -331,7 +453,8 @@ it('keeps school applications pending and charges the fixed package price only a
     $this->actingAs($customer)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSeeText('Kode redeem (opsional)');
+        ->assertSeeText('Kode redeem (opsional)')
+        ->assertSeeText('Periksa kode');
 
     $this->mock(MidtransGateway::class, function (MockInterface $mock): void {
         $mock->shouldReceive('createSnapTransaction')
@@ -412,6 +535,7 @@ it('verifies payment status with Midtrans before issuing one e-ticket', function
         'order_id' => $payment->order_id,
         'status_code' => '200',
         'gross_amount' => '150000.00',
+        'transaction_status' => 'pending',
         'signature_key' => str_repeat('a', 128),
     ];
 
@@ -434,6 +558,61 @@ it('verifies payment status with Midtrans before issuing one e-ticket', function
     ]);
 });
 
+it('checks the latest payment status for a registration', function (): void {
+    $customer = createCustomerForCatalogTest();
+    $ticket = createCatalogProductForTest();
+    $registration = Registration::query()->create([
+        'user_id' => $customer->id,
+        'ticket_id' => $ticket->id,
+        'registration_code' => 'TNR-STATUS-001',
+        'visit_date' => today()->addDay()->toDateString(),
+        'quantity' => 1,
+        'total_price' => 75000,
+        'status' => 'awaiting_payment',
+    ]);
+
+    $this->travelTo(now()->subMinute());
+    $olderPayment = Payment::query()->create([
+        'registration_id' => $registration->id,
+        'user_id' => $customer->id,
+        'order_id' => 'TNR-STATUS-OLD',
+        'gross_amount' => 150000,
+        'transaction_status' => 'pending',
+    ]);
+
+    $this->travelTo(now()->addMinute());
+    $latestPayment = Payment::query()->create([
+        'registration_id' => $registration->id,
+        'user_id' => $customer->id,
+        'order_id' => 'TNR-STATUS-NEW',
+        'gross_amount' => 75000,
+        'transaction_status' => 'pending',
+    ]);
+
+    $this->mock(MidtransGateway::class, function (MockInterface $mock) use ($latestPayment): void {
+        $mock->shouldReceive('transactionStatus')
+            ->once()
+            ->with($latestPayment->order_id)
+            ->andReturn((object) [
+                'order_id' => $latestPayment->order_id,
+                'gross_amount' => '75000.00',
+                'status_code' => '200',
+                'transaction_status' => 'settlement',
+                'transaction_id' => 'midtrans-status-transaction',
+                'payment_type' => 'bank_transfer',
+            ]);
+    });
+
+    $this->actingAs($customer)
+        ->post(route('payments.status', $registration))
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success', 'Pembayaran berhasil diverifikasi.');
+
+    expect($registration->fresh()->status)->toBe('confirmed')
+        ->and($latestPayment->fresh()->paid_at)->not->toBeNull()
+        ->and($olderPayment->fresh()->paid_at)->toBeNull();
+});
+
 it('rejects invalid Midtrans notification signatures', function () {
     config(['services.midtrans.signature_key' => 'test-signature-secret']);
 
@@ -446,6 +625,7 @@ it('rejects invalid Midtrans notification signatures', function () {
         'order_id' => 'TNR-1-ABCDEFGH',
         'status_code' => '200',
         'gross_amount' => '150000.00',
+        'transaction_status' => 'settlement',
         'signature_key' => str_repeat('a', 128),
     ])->assertForbidden();
 });
@@ -507,7 +687,7 @@ it('shows active discounts with the normal and rounded promotional price', funct
 
     $this->get(route('home'))
         ->assertOk()
-        ->assertSeeText('Harga normal: Rp 1.001')
+        ->assertSeeText('Rp 1.001')
         ->assertSeeText('Promo')
         ->assertSeeText('Rp 901');
 
@@ -637,6 +817,7 @@ it('applies redeem codes instead of product discounts and consumes them only aft
         'order_id' => $payment->order_id,
         'status_code' => '200',
         'gross_amount' => '90000.00',
+        'transaction_status' => 'settlement',
         'signature_key' => str_repeat('a', 128),
     ])->assertOk();
 
@@ -787,6 +968,7 @@ it('releases a redeem code after an expired payment so it can be used again', fu
         'order_id' => $expiredPayment->order_id,
         'status_code' => '200',
         'gross_amount' => '67500.00',
+        'transaction_status' => 'expire',
         'signature_key' => str_repeat('a', 128),
     ])->assertOk();
 
@@ -1033,7 +1215,7 @@ it('uses backend discounted prices and stores an immutable payment snapshot for 
         ->assertOk()
         ->assertSeeText('Rp 150.000')
         ->assertSeeText('Rp 130.000')
-        ->assertSeeText('hemat Rp 20.000');
+        ->assertSeeText('Hemat Rp 20.000');
 });
 
 it('prices school discounts once per application and recalculates only after a payment expires', function () {
@@ -1113,6 +1295,7 @@ it('prices school discounts once per application and recalculates only after a p
         'order_id' => $firstPayment->order_id,
         'status_code' => '200',
         'gross_amount' => '200000.00',
+        'transaction_status' => 'expire',
         'signature_key' => str_repeat('a', 128),
     ])->assertOk();
 
@@ -1140,4 +1323,109 @@ it('prices school discounts once per application and recalculates only after a p
         ->and($payments[1]->discount_type)->toBeNull()
         ->and($payments[1]->discount_amount)->toBe('0.00')
         ->and($payments[1]->gross_amount)->toBe('300000.00');
+});
+
+it('previews a redeem code against the general ticket price without reserving the code', function () {
+    $customer = createCustomerForCatalogTest();
+    $ticket = createCatalogProductForTest();
+    $promoCode = createPromoCodeForTest();
+
+    $this->get(route('catalog.show', $ticket))
+        ->assertOk()
+        ->assertSeeText('Masuk untuk memeriksa kode redeem.')
+        ->assertDontSeeText('Periksa kode');
+
+    $this->postJson(route('promo-codes.preview.general', $ticket), [
+        'redeem_code' => $promoCode->code,
+        'quantity' => 1,
+    ])->assertUnauthorized();
+
+    $this->actingAs($customer)
+        ->get(route('catalog.show', $ticket))
+        ->assertOk()
+        ->assertSeeText('Periksa kode');
+
+    $this->postJson(route('promo-codes.preview.general', $ticket), [
+        'redeem_code' => 'rumpin10',
+        'quantity' => 2,
+    ])
+        ->assertOk()
+        ->assertExactJson([
+            'discount_amount' => 15000,
+            'gross_amount' => 135000,
+        ]);
+
+    $this->postJson(route('promo-codes.preview.general', $ticket), [
+        'redeem_code' => 'rumpin10',
+        'quantity' => 0,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('quantity');
+
+    expect($promoCode->fresh()->reserved_payment_id)->toBeNull()
+        ->and($promoCode->fresh()->redeemed_at)->toBeNull();
+
+    $this->postJson(route('promo-codes.preview.general', $ticket), [
+        'redeem_code' => 'NOT-AVAILABLE',
+        'quantity' => 2,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('redeem_code');
+
+    $ticket->update(['is_active' => false]);
+
+    $this->postJson(route('promo-codes.preview.general', $ticket), [
+        'redeem_code' => $promoCode->code,
+        'quantity' => 1,
+    ])->assertNotFound();
+});
+
+it('previews an approved school package code for its owner only', function () {
+    $customer = createCustomerForCatalogTest();
+    $otherCustomer = createCustomerForCatalogTest();
+    $package = createCatalogProductForTest([
+        'name' => 'Paket Sekolah Preview',
+        'type' => 'school',
+        'price' => 250000,
+    ]);
+    $registration = Registration::query()->create([
+        'user_id' => $customer->id,
+        'ticket_id' => $package->id,
+        'registration_code' => 'TNR-SCHOOL-PREVIEW-001',
+        'visit_date' => today()->addDay()->toDateString(),
+        'quantity' => 25,
+        'total_price' => 250000,
+        'status' => 'approved',
+        'school_name' => 'SMP Rumpin',
+        'contact_person' => 'Ayu',
+    ]);
+    $promoCode = createPromoCodeForTest([
+        'code' => 'SEKOLAH25',
+        'discount_type' => 'fixed',
+        'discount_value' => 25000,
+    ]);
+
+    $this->actingAs($customer)
+        ->postJson(route('promo-codes.preview.school', $registration), [
+            'redeem_code' => 'sekolah25',
+        ])
+        ->assertOk()
+        ->assertExactJson([
+            'discount_amount' => 25000,
+            'gross_amount' => 225000,
+        ]);
+
+    expect($promoCode->fresh()->reserved_payment_id)->toBeNull();
+
+    $this->actingAs($otherCustomer)
+        ->postJson(route('promo-codes.preview.school', $registration), [
+            'redeem_code' => 'SEKOLAH25',
+        ])
+        ->assertForbidden();
+
+    $registration->update(['status' => 'pending_approval']);
+
+    $this->actingAs($customer)
+        ->postJson(route('promo-codes.preview.school', $registration), [
+            'redeem_code' => 'SEKOLAH25',
+        ])
+        ->assertNotFound();
 });

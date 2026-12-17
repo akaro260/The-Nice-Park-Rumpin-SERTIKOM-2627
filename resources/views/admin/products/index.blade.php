@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-admin-layout title="Produk Kunjungan">
     <x-slot name="header">
         <div class="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-12">
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-leaf">
@@ -22,7 +22,7 @@
         </div>
     </x-slot>
 
-    <main class="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
+    <main class=" max-w-7xl px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
 
         <!-- Notifications -->
         @if (session('success'))
@@ -166,23 +166,17 @@
                                     Edit Produk
                                 </a>
 
-                                @if ($product->registrations_count === 0)
-                                    <form method="POST"
-                                          action="{{ route('admin.products.destroy', $product) }}"
-                                          onsubmit="return confirm('Yakin ingin menghapus produk ini?')">
-                                        @csrf
-                                        @method('DELETE')
+                                <form method="POST"
+                                      action="{{ route('admin.products.destroy', $product) }}"
+                                      onsubmit="return confirm('Hapus produk dari katalog? Riwayat pesanan tetap tersimpan.')">
+                                    @csrf
+                                    @method('DELETE')
 
-                                        <button type="submit"
-                                                class="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-600 transition hover:bg-red-50">
-                                            Hapus
-                                        </button>
-                                    </form>
-                                @else
-                                    <span class="inline-flex min-h-11 items-center rounded-lg border border-brand-border px-3 text-xs font-medium text-brand-secondary">
-                                        Memiliki riwayat
-                                    </span>
-                                @endif
+                                    <button type="submit"
+                                            class="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 px-4 text-sm font-semibold text-red-600 transition hover:bg-red-50 active:bg-red-100">
+                                        Hapus
+                                    </button>
+                                </form>
                             </div>
 
                         </div>
@@ -197,4 +191,4 @@
         @endif
 
     </main>
-</x-app-layout>
+</x-admin-layout>

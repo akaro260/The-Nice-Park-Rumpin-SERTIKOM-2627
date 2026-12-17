@@ -17,7 +17,7 @@ class SchoolApplicationController extends Controller
     {
         $applications = Registration::query()
             ->with(['ticket', 'user'])
-            ->whereHas('ticket', fn ($query) => $query->where('type', 'school'))
+            ->whereHas('ticket', fn ($query) => $query->withTrashed()->where('type', 'school'))
             ->latest()
             ->paginate(15);
 
@@ -31,6 +31,7 @@ class SchoolApplicationController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($registration->id);
             $ticket = Ticket::query()
+                ->withTrashed()
                 ->lockForUpdate()
                 ->findOrFail($lockedRegistration->ticket_id);
 
@@ -69,6 +70,7 @@ class SchoolApplicationController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($registration->id);
             $ticket = Ticket::query()
+                ->withTrashed()
                 ->lockForUpdate()
                 ->findOrFail($lockedRegistration->ticket_id);
 

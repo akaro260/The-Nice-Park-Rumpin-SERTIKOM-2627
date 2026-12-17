@@ -1,5 +1,5 @@
 
-<x-app-layout>
+<x-admin-layout :title="$product->exists ? 'Ubah Produk' : 'Tambah Produk'">
     <x-slot name="header">
         <div class="mx-auto max-w-4xl px-5 py-8 sm:px-8">
             <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-leaf">
@@ -20,7 +20,7 @@
         </div>
     </x-slot>
 
-    <main class="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-10 lg:py-12">
+    <main class=" max-w-4xl px-5 py-8 sm:px-8 sm:py-10 lg:py-12">
 
         <!-- Breadcrumb -->
         <div class="mb-6 flex flex-wrap items-center gap-2 text-sm text-brand-secondary">
@@ -276,6 +276,7 @@
                         </div>
 
                         <p class="mt-2 text-xs leading-5 text-brand-secondary">
+                            Masukkan angka tanpa titik atau koma, misalnya 75000. Harga disimpan sebagai Rupiah utuh.
                             Tiket umum dihitung per tiket. Paket sekolah dihitung per pengajuan.
                         </p>
 
@@ -329,7 +330,7 @@
 
                 <div class="space-y-5 p-5 sm:p-7">
                     <div class="rounded-lg border border-brand-sunshine/70 bg-brand-cream p-4 text-sm leading-6 text-brand-charcoal">
-                        Persentase diskon berupa bilangan bulat 1 sampai 99.
+                        Masukkan persentase sebagai angka 1 sampai 99. Untuk nominal, isi jumlah Rupiah utuh tanpa titik atau koma.
                         Diskon nominal berlaku per tiket atau sekali untuk satu pengajuan sekolah.
                         Tanggal mulai dan akhir termasuk dalam periode promo.
                     </div>
@@ -499,4 +500,4 @@
 
         </form>
     </main>
-</x-app-layout>
+</x-admin-layout>

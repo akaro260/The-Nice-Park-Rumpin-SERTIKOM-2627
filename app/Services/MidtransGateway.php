@@ -9,22 +9,28 @@ use RuntimeException;
 
 class MidtransGateway
 {
+    /**
+     * Membuat transaksi Snap menggunakan Server Key Write.
+     */
     public function createSnapTransaction(array $parameters): object
     {
-        $this->configure();
+        $this->configure('server_key');
 
         return Snap::createTransaction($parameters);
     }
 
+    /**
+     * Mengambil status transaksi menggunakan Server Key Read.
+     */
     public function transactionStatus(string $orderId): object
     {
-        $this->configure();
+        $this->configure('read_server_key');
 
         return Transaction::status($orderId);
     }
 
     /**
-     * @param  array<string, mixed>  $notification
+     * Memverifikasi Signature Key dari notifikasi Midtrans.
      */
     public function verifyNotificationSignature(array $notification): bool
     {
@@ -47,24 +53,33 @@ class MidtransGateway
 
         $expectedSignature = hash(
             'sha512',
-            $orderId.$statusCode.$grossAmount.$signatureKey,
+            $orderId.$statusCode.$grossAmount.$signatureKey
         );
 
         return hash_equals($expectedSignature, $receivedSignature);
     }
 
-    private function configure(): void
+    /**
+     * Mengatur Server Key berdasarkan jenis operasi.
+     */
+    private function configure(string $keyName): void
     {
-        $serverKey = config('services.midtrans.server_key');
-        $isProduction = (bool) config('services.midtrans.is_production', false);
-        $expectedPrefix = $isProduction ? 'Mid-server-' : 'SB-Mid-server-';
+        $serverKey = config("services.midtrans.{$keyName}");
+        $isProduction = (bool) config(
+            'services.midtrans.is_production',
+            false
+        );
+
+        $expectedPrefix = $isProduction
+            ? 'Mid-server-'
+            : 'SB-Mid-server-';
 
         if (
             ! is_string($serverKey) ||
             ! str_starts_with($serverKey, $expectedPrefix)
         ) {
             throw new RuntimeException(
-                'Server Key Midtrans tidak sesuai dengan environment.',
+                "Server Key Midtrans ({$keyName}) tidak sesuai dengan environment."
             );
         }
 

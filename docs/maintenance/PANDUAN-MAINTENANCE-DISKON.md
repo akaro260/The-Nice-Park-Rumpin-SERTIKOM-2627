@@ -36,7 +36,7 @@ Admin membuka menu **Kode redeem**, lalu memasukkan kode dan memilih diskon pers
 
 Pelanggan memasukkan kode pada formulir tiket umum. Untuk paket sekolah, pelanggan mengisinya saat checkout setelah admin menyetujui pengajuan. Jika kode dimasukkan, potongan dihitung dari harga normal dan menggantikan diskon produk. Potongan tetap dikenakan per tiket untuk tiket umum dan satu kali untuk satu paket sekolah.
 
-Satu kode hanya dapat berhasil dipakai satu kali total. Saat payment dibuat, kode dikunci dan direservasi ke payment tersebut. Pending payment menahan kode. Settlement menghabiskan kode; status `expire`, `cancel`, atau `deny` melepaskan kode. Jika notifikasi tidak tiba, pelanggan dapat memakai tindakan periksa status pembayaran untuk meminta server menyinkronkan status dari Midtrans.
+Satu kode hanya dapat berhasil dipakai satu kali total. Saat payment dibuat, kode dikunci dan direservasi ke payment tersebut. Pending payment menahan kode. Settlement menghabiskan kode; status `expire`, `cancel`, atau `deny` melepaskan kode. Sesudah signature notifikasi diverifikasi, server meminta status order ke API Midtrans sebelum mengubah payment atau kode. Pelanggan juga dapat memakai tindakan periksa status pembayaran untuk meminta server memeriksa payment terbaru ke Midtrans.
 
 Endpoint checkout yang menerima kode dibatasi 10 permintaan per menit per akun dan alamat IP untuk mengurangi percobaan menebak kode.
 
@@ -114,7 +114,7 @@ Setelah perubahan menyentuh alur bersama, jalankan suite lengkap:
 php artisan test --compact
 ```
 
-Test fitur katalog diskon mencakup CRUD admin, nilai dan periode yang ditolak, tampilan promo aktif, harga checkout dari backend, snapshot payment, dan checkout ulang paket sekolah setelah payment kedaluwarsa. Tambahkan test yang gagal sebelum perubahan untuk setiap aturan baru.
+Test fitur katalog diskon mencakup CRUD admin, nilai dan periode yang ditolak, tampilan promo aktif, harga checkout dari backend, snapshot payment, checkout ulang paket sekolah setelah payment kedaluwarsa, dan pemeriksaan payment terbaru. Suite lengkap terakhir lulus 63 test dan 506 assertion pada 2 Desember 2026. Tambahkan test yang gagal sebelum perubahan untuk setiap aturan baru.
 Test redeem juga harus mencakup izin admin, duplikasi kode, normalisasi huruf, penggantian diskon produk, pemakaian tiket umum dan sekolah, reservasi pending, settlement, serta pelepasan setelah expire.
 
 Jika mengubah asset atau Blade yang membutuhkan bundle, jalankan:

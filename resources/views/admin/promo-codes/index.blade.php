@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-admin-layout title="Kode redeem">
     <x-slot name="header">
         <div class="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-12">
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-secondary">Pengelolaan promo</p>
@@ -6,7 +6,7 @@
         </div>
     </x-slot>
 
-    <main class="mx-auto max-w-7xl space-y-8 px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
+    <main class=" max-w-7xl space-y-8 px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
         @if (session('success'))
             <p class="border-l-4 border-brand-leaf bg-brand-surface px-5 py-4 text-sm text-brand-charcoal" role="status">{{ session('success') }}</p>
         @endif
@@ -133,4 +133,4 @@
             </section>
         </section>
     </main>
-</x-app-layout>
+</x-admin-layout>

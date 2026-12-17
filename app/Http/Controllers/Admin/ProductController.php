@@ -137,41 +137,16 @@ class ProductController extends Controller
 
     public function destroy(Ticket $product): RedirectResponse
     {
-        $imagePath = $product->image;
-
-        $deleted = DB::transaction(function () use ($product): bool {
+        DB::transaction(function () use ($product): void {
             $lockedProduct = Ticket::query()
                 ->lockForUpdate()
                 ->findOrFail($product->id);
 
-            if (
-                $lockedProduct->registrations()->exists() ||
-                DB::table('ticket_date_quotas')
-                    ->where('ticket_id', $lockedProduct->id)
-                    ->exists()
-            ) {
-                return false;
-            }
-
             $lockedProduct->delete();
-
-            return true;
         });
 
-        if (! $deleted) {
-            return to_route('admin.products.index')
-                ->with(
-                    'error',
-                    'Produk yang memiliki riwayat kunjungan tidak dapat dihapus. Nonaktifkan produk agar riwayat tetap tersimpan.'
-                );
-        }
-
-        if ($imagePath) {
-            Storage::disk('public')->delete($imagePath);
-        }
-
         return to_route('admin.products.index')
-            ->with('success', 'Produk berhasil dihapus.');
+            ->with('success', 'Produk dihapus dari katalog. Riwayat pesanan tetap tersimpan.');
     }
 
     /**

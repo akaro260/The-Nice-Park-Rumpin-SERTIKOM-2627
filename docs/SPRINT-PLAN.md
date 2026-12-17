@@ -5,7 +5,7 @@
 **Jumlah sprint:** 8
 
 Pemetaan ini menempatkan semua 34 PBI tepat satu kali. Perubahan setelah sprint review dicatat pada backlog.
-**Status:** Sprint 6 sampai Sprint 8 telah diimplementasikan. Pengguna melaporkan sudah menguji migration MySQL dan Midtrans Sandbox, tetapi hasil belum dikonfirmasi. Verifikasi dari sesi ini tetap terhambat oleh koneksi database lokal; lihat `docs/TESTING.md`.
+**Status:** Fitur Sprint 6 sampai Sprint 8 telah diimplementasikan. Suite otomatis terakhir lulus 63 test dan 506 assertion. Uji langsung pada MySQL tujuan dan Midtrans Sandbox tetap perlu dicatat terpisah di `docs/TESTING.md`.
 
 ## Sprint 1: Fondasi dan Autentikasi
 
@@ -18,7 +18,7 @@ Pemetaan ini menempatkan semua 34 PBI tepat satu kali. Perubahan setelah sprint 
 | PB-03 | Pembatasan akses admin |
 | PB-04 | Pembatasan data berdasarkan pemilik |
 
-**Deliverable:** Akun dan sesi berjalan, role admin/customer terdefinisi, akses admin dan ownership diuji. Selesaikan normalisasi default costumer sebelum memakai role untuk otorisasi.
+**Deliverable:** Akun dan sesi berjalan, role admin/customer terdefinisi, akses admin dan ownership diuji. Migration users memakai default `customer`.
 
 ## Sprint 2: Katalog dan Pengelolaan Produk
 
@@ -66,7 +66,7 @@ Pemetaan ini menempatkan semua 34 PBI tepat satu kali. Perubahan setelah sprint 
 | PB-22 | Monitoring admin |
 | PB-23 | Filter pesanan |
 
-**Deliverable:** Snap token diterima server-side; webhook memeriksa signature, order, nominal, dan status; pemrosesan idempoten; e-ticket hanya terbit setelah payment berhasil. Webhook lokal membutuhkan URL HTTPS publik.
+**Deliverable:** Snap URL dibuat server-side; webhook memeriksa signature lalu meminta status order ke API Midtrans sebelum mengubah payment. Pemrosesan idempoten; e-ticket hanya terbit setelah payment berhasil diverifikasi. Webhook lokal membutuhkan URL HTTPS yang dapat dijangkau Midtrans.
 
 ## Sprint 5: Optimasi dan Penerimaan
 
@@ -77,7 +77,7 @@ Pemetaan ini menempatkan semua 34 PBI tepat satu kali. Perubahan setelah sprint 
 | PB-25 | Eager loading relasi |
 | PB-27 | Pengujian sistem |
 
-**Deliverable:** Hasil pengujian fitur, validasi, role, ownership, kuota, transaksi, webhook duplikat, dan akses e-ticket dicatat. Bug ditriase dan hasil aktual ditulis di TESTING.md.
+**Deliverable:** Daftar pesanan/keuangan menggunakan eager loading untuk relasi yang dirender. Pemeriksaan status satu registration memuat payment terbaru saja, lalu meminta statusnya ke Midtrans. Hasil pengujian dan bug ditulis di TESTING.md.
 
 ## Sprint 6: Manajemen Diskon
 

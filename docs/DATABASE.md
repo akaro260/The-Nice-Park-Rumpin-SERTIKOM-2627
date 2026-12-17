@@ -2,7 +2,7 @@
 
 ## Status schema
 
-Schema aplikasi memiliki dua belas migration. Penerapan pada MySQL lokal sesi ini belum dapat diverifikasi karena koneksi ke `127.0.0.1:3306` ditolak saat menjalankan `migrate:status` dan `migrate --pretend`. Pengguna menyatakan sudah menguji migration MySQL, tetapi hasil dan environment target belum dikonfirmasi. Periksa `php artisan migrate:status` pada database tujuan sebelum menerapkan perubahan. Test suite memakai database test dan tidak membuktikan migration sudah diterapkan ke MySQL lokal.
+Schema aplikasi memiliki empat belas migration. Penerapan migration soft delete produk pada MySQL lokal sesi ini belum dapat diverifikasi. Periksa `php artisan migrate:status` pada database tujuan sebelum menerapkan perubahan. Test suite memakai database test dan tidak membuktikan migration sudah diterapkan ke MySQL lokal.
 
 | Migration | Perubahan |
 |---|---|
@@ -18,6 +18,8 @@ Schema aplikasi memiliki dua belas migration. Penerapan pada MySQL lokal sesi in
 | 2026_11_26_111039_add_image_to_tickets_table | Path gambar tiket atau paket |
 | 2026_11_30_065124_create_financial_entries_table | Catatan pemasukan manual dan pengeluaran |
 | 2026_11_30_065125_create_venue_products_table | Inventaris barang yang dijual di lokasi |
+| 2026_12_02_083147_add_check_in_tracking_to_registrations_table | Waktu dan admin yang mencatat check-in e-ticket |
+| 2026_12_02_115404_add_soft_deletes_to_tickets_table | Menyembunyikan produk yang dihapus tanpa memutus riwayat pesanan |
 
 Migration katalog bersifat maju dan mempertahankan kolom lama. Produk lama yang `type`-nya masih `NULL` tidak muncul di katalog. Admin perlu menetapkan jenis produk sebelum mengaktifkannya.
 
@@ -35,7 +37,7 @@ Perintah gagal jika akun belum ada atau alamat email tidak valid. Jangan menyimp
 
 ### `tickets`
 
-`tickets` menyimpan tiket umum dan paket sekolah. `type` bernilai `general` atau `school`, tetapi nullable untuk menjaga produk lama. Harga tersimpan pada `price` DECIMAL(12,2). `quota` adalah kapasitas per tanggal. `available_quota` dipertahankan untuk kompatibilitas data lama dan tidak dipakai sebagai sisa kuota harian.
+`tickets` menyimpan tiket umum dan paket sekolah. `type` bernilai `general` atau `school`, tetapi nullable untuk menjaga produk lama. Harga tersimpan pada `price` DECIMAL(12,2). `quota` adalah kapasitas per tanggal. `available_quota` dipertahankan untuk kompatibilitas data lama dan tidak dipakai sebagai sisa kuota harian. Kolom `image` menyimpan path file pada disk `public`; upload admin menggunakan folder `tickets`. `deleted_at` menandai soft delete; produk terhapus tidak muncul di katalog, tetapi relasi pesanan dan data historisnya tetap tersedia. Migration yang menambahkan kolom ini perlu diterapkan pada environment tujuan sebelum aksi hapus dipakai.
 
 Katalog publik hanya mengambil produk aktif dengan jenis yang dikenali. Harga dan total checkout berasal dari record ini, bukan input browser.
 
@@ -51,11 +53,12 @@ Setiap pemesanan memiliki pemilik, produk, kode pendaftaran, tanggal, jumlah, to
 - Untuk paket sekolah, `quantity` adalah jumlah peserta dan `total_price` adalah harga tetap per pengajuan.
 - `school_name`, `contact_person`, dan `rejection_reason` menyimpan data pengajuan sekolah.
 - `e_ticket_code` dan `issued_at` diisi setelah backend memverifikasi pembayaran.
+- `checked_in_at` dan `checked_in_by` mencatat satu kali check-in untuk seluruh pesanan. Kolom keduanya nullable; jika akun admin dihapus, `checked_in_by` menjadi null.
 - `visit_date` nullable untuk menjaga riwayat pendaftaran lama.
 
 ### `payments`
 
-Tabel `payments` menyimpan percobaan pembayaran Midtrans, termasuk `order_id`, nominal `gross_amount`, status provider, Snap token/URL, dan `paid_at`. Snapshot harga menyimpan subtotal, jenis/nilai diskon, jumlah potongan, serta `promo_code` bila kode redeem digunakan. `promo_code_id` adalah relasi nullable untuk administrasi; `promo_code` mempertahankan teks kode pada riwayat jika kode dihapus. `order_id` dan `transaction_id` memiliki unique index. Foreign key tetap mengikuti migration dasar: penghapusan user atau registration menghapus payment terkait, sedangkan penghapusan ticket yang memiliki registration dibatasi.
+Tabel `payments` menyimpan percobaan pembayaran Midtrans, termasuk `order_id`, nominal `gross_amount`, status provider, Snap token/URL, dan `paid_at`. Snapshot harga menyimpan subtotal, jenis/nilai diskon, jumlah potongan, serta `promo_code` bila kode redeem digunakan. `promo_code_id` adalah relasi nullable untuk administrasi; `promo_code` mempertahankan teks kode pada riwayat jika kode dihapus. `order_id` dan `transaction_id` memiliki unique index. Foreign key tetap mengikuti migration dasar: penghapusan user atau registration menghapus payment terkait, sedangkan penghapusan permanen ticket yang memiliki registration dibatasi. Penghapusan dari dashboard memakai soft delete dan tidak menghapus produk secara fisik.
 
 ### `financial_entries`
 
@@ -128,8 +131,10 @@ Riwayat payment menyimpan snapshot `promo_code`, `promo_code_id`, jenis/nilai di
 2. Pengajuan sekolah aktif menyimpan nama sekolah, PIC, tanggal, jumlah peserta, dan harga paket saat diajukan. Pengajuan belum memesan kuota.
 3. Admin dapat menyetujui atau menolak pengajuan. Checkout setelah persetujuan menghitung ulang harga paket dari database dan mencoba memesan kuota tanggal yang dipilih. Jika kuota sudah tidak cukup, checkout ditolak.
 4. Checkout Midtrans menerima nilai nominal yang dihitung backend. Redirect browser tidak menandai pembayaran berhasil.
-5. Backend memeriksa signature notifikasi dengan `MIDTRANS_SIGNATURE_KEY`, lalu meminta status transaksi ke Midtrans sebelum mengubah status atau menerbitkan e-ticket. Status `settlement` diterima, sedangkan `capture` hanya diterima jika `fraud_status` adalah `accept`.
+5. Backend memeriksa signature notifikasi dengan `MIDTRANS_SIGNATURE_KEY`, lalu meminta status order ke Midtrans menggunakan `MIDTRANS_READ_SERVER_KEY` sebelum mengubah status atau menerbitkan e-ticket. Status dari API Midtrans, bukan `transaction_status` pada payload notifikasi, menjadi sumber keputusan. Status `settlement` diterima, sedangkan `capture` hanya diterima jika `fraud_status` adalah `accept`.
 6. Notifikasi `expire`, `cancel`, atau `deny` dapat melepas kuota yang sedang ditahan. Belum ada scheduler terpisah untuk melepas kuota jika notifikasi tidak pernah diterima.
+
+Tombol periksa status pelanggan memuat pembayaran terbaru milik satu registration, lalu meminta status order tersebut ke Midtrans. Eager loading dibatasi ke satu payment terbaru; alur ini menangani satu pesanan per request dan bukan pengurangan query N+1 pada koleksi.
 
 Tanggal kunjungan memakai zona waktu aplikasi `Asia/Jakarta` secara default. `APP_TIMEZONE` dapat mengganti nilai tersebut di environment.
 

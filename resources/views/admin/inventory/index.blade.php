@@ -1,5 +1,5 @@
 
-<x-app-layout>
+<x-admin-layout title="Produk di lokasi">
     <x-slot name="header">
         <div class="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-12">
             <p class="text-xs font-bold uppercase tracking-[0.18em] text-brand-leaf">
@@ -29,7 +29,7 @@
         </div>
     </x-slot>
 
-    <div class="mx-auto max-w-7xl space-y-8 px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
+    <div class=" max-w-7xl space-y-8 px-5 py-8 sm:px-8 sm:py-10 lg:px-12">
 
         {{-- NOTIFIKASI --}}
         @if (session('success'))
@@ -260,4 +260,4 @@
 
         @endif
     </div>
-</x-app-layout>
+</x-admin-layout>

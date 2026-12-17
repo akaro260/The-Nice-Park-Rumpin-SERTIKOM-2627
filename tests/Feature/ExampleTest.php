@@ -15,8 +15,8 @@ it('shows informative empty states without directing visitors to Instagram', fun
     $response = $this->get('/');
 
     $response->assertOk()
-        ->assertSeeText('Belum ada tiket umum aktif.')
-        ->assertSeeText('Belum ada paket sekolah aktif.')
+        ->assertSeeText('Belum Ada Tiket Tersedia')
+        ->assertSeeText('Belum Ada Paket Sekolah')
         ->assertDontSee('instagram.com', false);
 });
 
@@ -25,8 +25,8 @@ it('uses Indonesian copy and branded titles on login and registration pages', fu
         ->assertOk()
         ->assertSee('<title>Masuk | The Nice Park Rumpin</title>', false)
         ->assertSeeText('Ingat saya')
-        ->assertSeeText('Lupa kata sandi?')
-        ->assertSeeText('Kata sandi')
+        ->assertSeeText('Lupa password?')
+        ->assertSeeText('Kata Sandi')
         ->assertDontSeeText('Log in');
 
     $this->get(route('register'))

@@ -37,8 +37,8 @@ Selain layanan pemesanan, tersedia dashboard admin untuk mengelola produk, kuota
 | Redeem Code        | Penggunaan kode redeem jika tersedia.                                                   |
 | Order History      | Melihat riwayat pesanan, rincian transaksi, dan status pembayaran.                      |
 | Application Status | Memantau status pengajuan sekolah dan alasan penolakan.                                 |
-| E-Ticket           | Menampilkan kode e-ticket setelah pembayaran berhasil diverifikasi.                     |
-| Payment Status     | Melanjutkan pembayaran tertunda atau meminta pemeriksaan status terbaru ke Midtrans.    |
+| E-Ticket           | Menampilkan QR dan kode cadangan setelah pembayaran berhasil diverifikasi; satu QR mewakili seluruh pesanan. |
+| Payment Status     | Melanjutkan pembayaran tertunda atau meminta server memeriksa status terbaru ke Midtrans. |
 
 ### Admin Dashboard
 
@@ -47,7 +47,8 @@ Selain layanan pemesanan, tersedia dashboard admin untuk mengelola produk, kuota
 - Menambah, melihat, mengubah, dan menghapus tiket umum maupun paket sekolah.
 - Mengelola nama, deskripsi, harga, kuota per tanggal, dan status aktif produk.
 - Menyembunyikan produk nonaktif dari katalog publik.
-- Mencegah penghapusan produk yang telah memiliki riwayat pesanan. Produk tersebut dapat dinonaktifkan agar tidak muncul lagi di katalog.
+- Menghapus produk dari katalog dengan soft delete; riwayat pesanan, kuota, dan gambar tetap tersimpan.
+- Memvalidasi QR e-ticket dan mencatat check-in satu kali untuk seluruh pesanan pada tanggal kunjungan.
 
 **Product Discount**
 
@@ -284,6 +285,7 @@ flowchart TD
 - Kuota tanggal kunjungan dikelola pada proses checkout.
 - Kuota yang tertahan dilepaskan apabila pembayaran gagal, dibatalkan, atau kedaluwarsa.
 - Setelah pembayaran terverifikasi, pesanan dikonfirmasi dan kode e-ticket ditampilkan pada dashboard pelanggan.
+- QR e-ticket membuka halaman validasi yang hanya dapat digunakan admin; check-in memerlukan pembayaran terverifikasi dan tanggal kunjungan yang sesuai.
 
 ## Interface and Design
 
@@ -297,7 +299,9 @@ Antarmuka aplikasi dirancang menggunakan pendekatan **Tropical Adventure** denga
 | Mobile          | Layout responsif untuk perangkat mobile              |
 | Product Catalog | Data produk ditampilkan secara dinamis dari database |
 
-Area hero dan foto produk saat ini masih menggunakan placeholder. Fitur upload gambar melalui Laravel Storage belum tersedia.
+Hero memakai file statis `Hero.webp` dari public Storage. Admin dapat mengunggah foto produk dari formulir produk; file tersimpan di disk `public` pada folder `tickets`.
+
+Untuk mengganti hero atau logo, letakkan `Hero.webp` atau `logo.webp` di `storage/app/public/`, lalu pastikan symbolic link tersedia dengan `php artisan storage:link`. Foto produk dikelola melalui dashboard admin.
 
 ## Technology Stack
 
@@ -431,6 +435,7 @@ Tambahkan konfigurasi berikut pada file `.env`.
 
 ```dotenv
 MIDTRANS_SERVER_KEY=
+MIDTRANS_READ_SERVER_KEY=
 MIDTRANS_SIGNATURE_KEY=
 MIDTRANS_IS_PRODUCTION=false
 ```
@@ -440,7 +445,7 @@ MIDTRANS_IS_PRODUCTION=false
 | Development | Midtrans Sandbox    |
 | Production  | Midtrans Production |
 
-Gunakan credential Sandbox selama proses pengembangan. Pastikan konfigurasi environment sesuai dengan key yang digunakan.
+Gunakan credential Sandbox selama proses pengembangan. `MIDTRANS_SERVER_KEY` dipakai untuk membuat transaksi Snap, `MIDTRANS_READ_SERVER_KEY` untuk mengambil status transaksi, dan `MIDTRANS_SIGNATURE_KEY` untuk memverifikasi notifikasi. Pastikan konfigurasi environment sesuai dengan key yang digunakan.
 
 Jangan mengunggah file `.env` atau membagikan credential Midtrans ke repository publik.
 
@@ -454,6 +459,8 @@ Jalankan seluruh pengujian Laravel menggunakan perintah berikut:
 php artisan test --compact
 ```
 
+Hasil eksekusi terakhir pada 2 Desember 2026: 63 test lulus dengan 506 assertion. Pengujian gateway memakai mock, jadi hasil ini tidak menggantikan uji langsung pada Midtrans Sandbox.
+
 Untuk membangun asset frontend:
 
 ```powershell
@@ -466,11 +473,13 @@ Dokumentasi tambahan tersedia pada direktori `docs/`.
 
 | Document                                                                        | Description                                        |
 | ------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [PRD.md](docs/PRD.md)                                                           | Kebutuhan produk dan ruang lingkup.                 |
 | [DATABASE.md](docs/DATABASE.md)                                                 | Struktur database dan relasi tabel.                |
 | [TESTING.md](docs/TESTING.md)                                                   | Matriks pengujian aplikasi.                        |
 | [PRODUCT-BACKLOG.md](docs/PRODUCT-BACKLOG.md)                                   | Daftar kebutuhan dan fitur produk.                 |
 | [SPRINT-PLAN.md](docs/SPRINT-PLAN.md)                                           | Perencanaan pengerjaan sprint.                     |
 | [TECHNICAL.md](docs/TECHNICAL.md)                                               | Dokumentasi teknis dan implementasi aplikasi.      |
+| [DESIGN.md](docs/UI-UX/DESIGN.md)                                               | Panduan UI/UX dan aksesibilitas.                    |
 | [PANDUAN-BELAJAR-DISKON.md](docs/maintenance/PANDUAN-BELAJAR-DISKON.md)         | Panduan mempelajari fitur diskon dan kode redeem.  |
 | [PANDUAN-MAINTENANCE-DISKON.md](docs/maintenance/PANDUAN-MAINTENANCE-DISKON.md) | Panduan pemeliharaan fitur diskon dan kode redeem. |
 
@@ -480,8 +489,8 @@ Beberapa bagian aplikasi masih memiliki keterbatasan dalam implementasinya.
 
 | Area              | Current Status                                                  |
 | ----------------- | --------------------------------------------------------------- |
-| Hero Image        | Masih menggunakan placeholder.                                  |
-| Product Images    | Upload gambar melalui Laravel Storage belum tersedia.           |
+| Hero Image        | Menggunakan file statis `storage/app/public/Hero.webp`.         |
+| Product Images    | Admin dapat mengunggah gambar ke disk `public` melalui dashboard. |
 | Inventory Stock   | Stok diperbarui secara manual.                                  |
 | POS Integration   | Inventaris belum terhubung dengan sistem kasir.                 |
 | Inventory Revenue | Penjualan barang lokasi perlu dicatat sebagai pemasukan manual. |
